@@ -1,7 +1,7 @@
 # CHRIST Canteen: Backend API Contract (v1 draft)
 
 Owner: Azna (Backend Coordinator)
-Status: DRAFT, for review by Frontend, UI/UX, Research and Testing
+Status: DRAFT v1.1 (updated with Research preliminary requirements), for review by Frontend, UI/UX, Research and Testing
 
 ## General rules
 - Base URL (local): `http://localhost:4000/api/v1`
@@ -31,6 +31,8 @@ Every error looks like this:
 | 403 | FORBIDDEN | Logged in but not allowed (e.g. wrong canteen) |
 | 404 | NOT_FOUND | Item, order or token doesn't exist |
 | 409 | ITEM_SOLD_OUT | Not enough stock at checkout |
+| 400 | QUANTITY_LIMIT_EXCEEDED | More than the item's per-order limit (default 5) |
+| 429 | OTP_TOO_MANY_ATTEMPTS | Too many wrong OTP attempts |
 | 409 | PRICE_CHANGED | Price changed since the item was added to the cart |
 | 409 | ITEM_UNAVAILABLE | Item unpublished, paused or outside its time window |
 | 409 | CANTEEN_CLOSED | Canteen is not accepting orders |
@@ -44,7 +46,10 @@ Every error looks like this:
 ### Auth (Member B)
 | Method | Path | Who | Purpose |
 |---|---|---|---|
-| POST | /auth/login | Anyone | Log in (test login for now; SSO/OTP after Research confirms) |
+| POST | /auth/otp/request | Anyone | Send a login OTP to a verified CHRIST email |
+| POST | /auth/otp/verify | Anyone | Check the OTP and log in (returns a token) |
+| GET | /auth/sso/start | Anyone | Start university SSO login (only if IT gives access) |
+| POST | /auth/login | Dev/test only | Test login with seed accounts (disabled in production) |
 | POST | /auth/logout | Logged in | Log out |
 | GET | /auth/me | Logged in | My profile, roles and canteens |
 
@@ -62,6 +67,7 @@ Every error looks like this:
 | PATCH | /admin/canteens/{canteenId}/menu-items/{itemId} | Canteen Admin | Edit name, price, category, schedule |
 | POST | /admin/canteens/{canteenId}/menu-items/{itemId}/publish | Canteen Admin | Publish or unpublish |
 | PATCH | /admin/canteens/{canteenId}/inventory/{itemId} | Canteen Admin/Staff | Update stock, availability, pause |
+| PATCH | /admin/canteens/{canteenId}/settings | Canteen Admin | Update operating hours and accepting-orders switch |
 | POST | /admin/canteens/{canteenId}/images | Canteen Admin | Upload an item image |
 
 ### Checkout & orders: student side (Member A + Member B)
@@ -78,7 +84,9 @@ Every error looks like this:
 | POST | /orders/{orderId}/payment | Student (own) | Start payment and get the gateway checkout details |
 | GET | /orders/{orderId}/payment-status | Student (own) | Poll after paying: PENDING, CONFIRMED or FAILED |
 | POST | /payments/webhook | Gateway only | Gateway sends the payment result (signature checked) |
-| POST | /admin/orders/{orderId}/refunds | Canteen Admin / Super Admin | Start a refund |
+| POST | /orders/{orderId}/cancel | Student (own) | Request cancellation (only before Preparing) |
+| POST | /admin/orders/{orderId}/refunds | Canteen Admin | Approve a refund (to the original payment method) |
+| POST | /superadmin/refunds/{refundId}/resolve | Super Admin | Resolve a disputed refund |
 
 ### Order queue & tokens: canteen side (Member B + Member A)
 | Method | Path | Who | Purpose |
@@ -147,7 +155,8 @@ Response 200:
           "pricePaise": 13000,
           "isVeg": false,
           "stockStatus": "LOW_STOCK",
-          "quantityLeft": 3
+          "quantityLeft": 3,
+          "maxPerOrder": 5
         }
       ]
     }
@@ -156,6 +165,7 @@ Response 200:
 ```
 `stockStatus` is one of `AVAILABLE`, `LOW_STOCK` or `SOLD_OUT`.
 `quantityLeft` is `null` for items that don't track quantity.
+`maxPerOrder` is the most a student can order of this item in one order (default 5, set by the canteen admin).
 Frontend should re-fetch the menu every 15 seconds while it's open.
 
 ### 3. Create an order (checkout)
@@ -217,7 +227,7 @@ Error 409 (price changed):
   }
 }
 ```
-Rules: all items must be from the same canteen, and quantity must be between 1 and 20.
+Rules: all items must be from the same canteen, and quantity must be between 1 and the item's `maxPerOrder` (default 5).
 
 ### 4. Start payment
 `POST /orders/{orderId}/payment`
@@ -424,10 +434,10 @@ Collection works exactly once, even if two staff press the button at the same mo
 | PENDING_PAYMENT | CONFIRMED | System (verified payment) |
 | PENDING_PAYMENT | EXPIRED | System (payment window ended or payment failed) |
 | CONFIRMED | PREPARING | Canteen Admin/Staff |
-| CONFIRMED | CANCELLED | Student or Canteen Admin (refund rules TBC by Research) |
+| CONFIRMED | CANCELLED | Student request or Canteen Admin; refund approved by Canteen Admin |
 | PREPARING | READY | Canteen Admin/Staff |
 | READY | COLLECTED | Canteen Admin/Staff (token validation) |
-| READY | UNCOLLECTED | System at closing time (policy TBC by Research) |
+| READY | UNCOLLECTED | System after closing time, or when the category's holding time runs out. Reminder sent before closing. No automatic refund. |
 
 COLLECTED, CANCELLED, EXPIRED and UNCOLLECTED are final; no further changes are allowed.
 Every change is saved in the order's status history with who made it and when.
@@ -451,3 +461,4 @@ Every change is saved in the order's status history with who made it and when.
 
 ## Change log
 - 9 Dec 2026: v1 draft created (rules, endpoint list, student flow, canteen flow, webhook, status rules).
+- 14 Dec 2026: v1.1 updated from Research: email OTP login endpoints, per-item limit (default 5), canteen hours editable by admin, cancellation and refund rules, uncollected-order rule, refund disputes to Super Admin.

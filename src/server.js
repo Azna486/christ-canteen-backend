@@ -1,18 +1,25 @@
 require('dotenv').config();
 const express = require('express');
 const { pool } = require('./db');
+const { errorHandler } = require('./lib/errors');
 
 const app = express();
-app.use(express.json());
+app.disable('x-powered-by');
+app.use(express.json({ limit: '100kb' }));
+
+const api = express.Router();
 
 // Health check: confirms the server and database both work
-app.get('/api/v1/health', async (req, res) => {
+api.get('/health', async (req, res) => {
   const { rows } = await pool.query('SELECT count(*)::int AS canteens FROM canteens');
   res.json({ status: 'ok', canteens: rows[0].canteens });
 });
 
-// Each module's routes get added here later, e.g.
-// app.use('/api/v1/auth', require('./modules/auth/routes'));
+// Modules
+api.use('/auth', require('./modules/auth/routes'));
+api.use('/', require('./modules/menu/routes'));
+
+app.use('/api/v1', api);
 
 // Unknown routes
 app.use((req, res) => {
@@ -20,16 +27,11 @@ app.use((req, res) => {
 });
 
 // Standard error format (from the API contract)
-app.use((err, req, res, next) => {
-  console.error(err);
-  res.status(err.status || 500).json({
-    error: {
-      code: err.code && err.status ? err.code : 'INTERNAL_ERROR',
-      message: err.publicMessage || 'Something went wrong',
-      fields: err.fields || {}
-    }
-  });
-});
+app.use(errorHandler);
 
-const port = process.env.PORT || 4000;
-app.listen(port, () => console.log(`Backend running on http://localhost:${port}`));
+if (require.main === module) {
+  const port = process.env.PORT || 4000;
+  app.listen(port, () => console.log(`Backend running on http://localhost:${port}`));
+}
+
+module.exports = app;

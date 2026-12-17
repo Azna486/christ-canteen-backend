@@ -5,7 +5,8 @@ const { errorHandler } = require('./lib/errors');
 
 const app = express();
 app.disable('x-powered-by');
-app.use(express.json({ limit: '100kb' }));
+// Keep the raw body too: payment webhooks are verified against the exact bytes sent.
+app.use(express.json({ limit: '100kb', verify: (req, res, buf) => { req.rawBody = buf; } }));
 
 const api = express.Router();
 
@@ -19,6 +20,9 @@ api.get('/health', async (req, res) => {
 api.use('/auth', require('./modules/auth/routes'));
 api.use('/', require('./modules/menu/routes'));
 api.use('/orders', require('./modules/orders/routes'));
+api.use('/', require('./modules/payments/routes'));
+api.use('/', require('./modules/lifecycle/routes'));
+api.use('/', require('./modules/tokens/routes'));
 
 app.use('/api/v1', api);
 

@@ -15,11 +15,14 @@ export default function Layout() {
   return (
     <div className="min-h-screen">
       <header className="sticky top-0 z-10 border-b border-stone-200 bg-white/90 backdrop-blur">
-        <div className="mx-auto flex max-w-3xl items-center justify-between px-4 py-3">
+        <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
           <Link to="/" className="text-lg font-semibold tracking-tight text-blue-900">
             CHRIST Canteen
           </Link>
           <div className="flex items-center gap-3 text-sm">
+            {hasRole('CANTEEN_ADMIN', 'CANTEEN_STAFF', 'SUPER_ADMIN') && (
+              <Link to="/admin" className="text-stone-700 hover:text-blue-900">Orders</Link>
+            )}
             {hasRole('STUDENT') && (
               <>
                 <Link to="/orders" className="text-stone-700 hover:text-blue-900">My orders</Link>
@@ -38,7 +41,7 @@ export default function Layout() {
           </div>
         </div>
       </header>
-      <main className="mx-auto max-w-3xl px-4 py-6">
+      <main className="mx-auto max-w-5xl px-4 py-6">
         <Outlet />
       </main>
     </div>

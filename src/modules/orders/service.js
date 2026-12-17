@@ -45,6 +45,8 @@ async function expireStaleOrders() {
     const { rows } = await client.query(
       `SELECT id FROM orders
         WHERE status = 'PENDING_PAYMENT' AND reservation_expires_at < now()
+          -- A UPI payment waiting for staff to check it keeps its stock held.
+          AND NOT EXISTS (SELECT 1 FROM payments p WHERE p.order_id = orders.id AND p.status = 'SUBMITTED')
         ORDER BY reservation_expires_at
         LIMIT 200
         FOR UPDATE SKIP LOCKED`
@@ -85,8 +87,8 @@ async function loadOrder(orderId, db = pool) {
     db.query(
       `SELECT to_status, created_at FROM order_status_history WHERE order_id = $1 ORDER BY created_at, id`, [orderId]),
     db.query(
-      `SELECT status, gateway_payment_id FROM payments
-        WHERE order_id = $1 ORDER BY (status = 'CAPTURED') DESC, created_at DESC LIMIT 1`, [orderId])
+      `SELECT status, gateway_payment_id, failure_reason, utr FROM payments
+        WHERE order_id = $1 ORDER BY (status = 'CAPTURED') DESC, updated_at DESC LIMIT 1`, [orderId])
   ]);
   return {
     orderId: r.id,
@@ -104,7 +106,9 @@ async function loadOrder(orderId, db = pool) {
     totalPaise: r.total_paise,
     currency: r.currency,
     reservationExpiresAt: r.status === 'PENDING_PAYMENT' ? r.reservation_expires_at : null,
-    payment: pay.rows.length ? { status: pay.rows[0].status, reference: pay.rows[0].gateway_payment_id } : null,
+    payment: pay.rows.length
+      ? { status: pay.rows[0].status, reference: pay.rows[0].gateway_payment_id, utr: pay.rows[0].utr, failureReason: pay.rows[0].failure_reason }
+      : null,
     token: r.token_code
       ? { code: r.token_code, businessDate: fmtDate(r.business_date), qrValue: r.qr_secret }
       : null,

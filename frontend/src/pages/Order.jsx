@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api, rupees } from '../api.js';
 import OrderStatus, { FINAL } from '../components/OrderStatus.jsx';
+import PayPanel from '../components/PayPanel.jsx';
 import { ErrorBox, Loading } from '../components/Status.jsx';
 
 const fmtTime = (iso) => new Date(iso).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
@@ -56,17 +57,20 @@ export default function Order() {
           <p className="mt-1 font-mono text-5xl font-bold tracking-wider text-blue-900">{order.token.code}</p>
           <p className="mt-2 text-sm text-stone-600">Valid on {order.token.businessDate} at {order.canteen.name}</p>
           {order.status === 'READY' && <p className="mt-3 font-medium text-green-800">Your food is ready. Show this token at the counter.</p>}
+          {['CONFIRMED', 'PREPARING'].includes(order.status) && (
+            <p className="mt-3 text-sm text-stone-700">Paid ✓ We'll show "Ready" here when your food is ready. Collect any time during opening hours.</p>
+          )}
         </div>
       )}
 
       {order.status === 'PENDING_PAYMENT' && (
         <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4">
           <p className="text-sm text-amber-900">
-            Your items are held for you. Pay within <Countdown until={order.reservationExpiresAt} /> or they'll be released.
+            {order.payment && order.payment.status === 'SUBMITTED'
+              ? 'Your items are held while the canteen checks your payment.'
+              : <>Your items are held for you. Pay within <Countdown until={order.reservationExpiresAt} /> or they'll be released.</>}
           </p>
-          <button disabled className="mt-3 w-full rounded-xl bg-blue-900 px-4 py-3 font-medium text-white opacity-60">
-            Pay {rupees(order.totalPaise)} (payments coming next)
-          </button>
+          <PayPanel order={order} onPaid={load} />
         </div>
       )}
 

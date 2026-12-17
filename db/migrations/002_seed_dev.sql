@@ -73,4 +73,4 @@ FROM menu_items;
 UPDATE inventory SET qty_on_hand = 3
 WHERE menu_item_id = (SELECT id FROM menu_items WHERE name = 'Chicken Biryani' AND canteen_id = (SELECT id FROM canteens WHERE code='SOU'));
 UPDATE inventory SET is_available = FALSE
-WHERE menu_item_id = (SELECT id FROM menu_items WHERE name = 'Lime Soda' AND canteen_id = (SELECT id FROM canteens WHERE code='SOU'));
+WHERE menu_item_id = (SELECT id FROM menu_items WHERE name = 'Lime Soda' AND canteen_id = (SELECT id FROM canteens WHERE code='SOU'));`

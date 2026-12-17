@@ -1,11 +1,13 @@
 {
   "name": "christ-canteen-backend",
   "version": "1.0.0",
-  "description": "Backend for CHRIST Campus Smart Canteen Pre-Ordering System",
+  "description": "CHRIST Canteen pre-ordering system: backend API (Student app + Canteen Portal frontends in /frontend)",
   "main": "src/server.js",
   "scripts": {
     "dev": "nodemon src/server.js",
-    "start": "node src/server.js"
+    "start": "node src/server.js",
+    "test": "node --test tests/e2e.test.js",
+    "db:reset": "node scripts/reset-db.js"
   },
   "keywords": [],
   "author": "",

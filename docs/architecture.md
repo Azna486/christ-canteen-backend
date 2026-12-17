@@ -1,40 +1,42 @@
-# System Architecture
+# System Architecture (Version 1)
 
 ```mermaid
 flowchart LR
-    S[Student - phone browser] --> FE[React Frontend]
-    A[Canteen Admin / Staff] --> FE
-    SA[Super Admin] --> FE
+    S[Student: phone] --> SA[Student app /]
+    C[Canteen admin & staff: counter tablet] --> CP[Canteen Portal /canteen/]
 
-    FE -- HTTPS / REST API --> BE
+    SA -- HTTPS / REST --> BE
+    CP -- HTTPS / REST --> BE
 
-    subgraph BE[Backend - Node.js + Express]
-        AUTH[Auth and Roles - Member B]
-        MENU[Menu and Inventory - Member A]
-        ORD[Cart and Checkout - Member A]
-        PAY[Payments and Webhooks - Azna]
-        TOK[Tokens - Member A]
-        LIFE[Order Lifecycle and Notifications - Member B]
-        ADM[Admin, Reports and Audit - Member B]
+    subgraph BE[Backend: Node.js + Express]
+        AUTH[Auth & roles]
+        MENU[Menu, stock, settings]
+        ORD[Orders & stock holds]
+        PAY[Payments: UPI QR / Razorpay]
+        LIFE[Order queue & status]
+        TOK[Tokens & hand-over]
+        JOBS[Background: expire unpaid orders]
     end
 
-    BE --> DB[(PostgreSQL Database)]
-    PAY <--> GW[Payment Gateway - Razorpay sandbox]
+    BE --> DB[(PostgreSQL)]
+    S -. pays by UPI app .-> UPI[South Canteen UPI account]
+    C -. checks payments .-> UPI
 ```
 
-## How an order flows
-1. Student logs in (Auth) and picks a canteen.
-2. Frontend loads the live menu (Menu and Inventory).
-3. Student checks out: the backend checks prices and stock, creates the order and holds the stock (Checkout).
-4. Student pays: the backend creates the payment with the gateway (Payments).
-5. The gateway sends a webhook: the backend verifies it, confirms the order and issues a unique token (Payments → Checkout → Tokens).
-6. Canteen staff update the status: Preparing → Ready → Collected (Lifecycle).
-7. The student shows the token, and staff mark it collected once.
+## How an order flows (UPI QR, Version 1)
+1. Student logs in and sees South Canteen's live menu.
+2. Places an order: the backend checks prices, stock and limits, and holds the stock for 5 minutes.
+3. Student pays the canteen's UPI ID and taps "I've paid". The hold continues while staff check.
+4. Staff find the payment in the canteen's UPI app and confirm it in the Portal. The order is confirmed and a unique token (SOU-0001…) is issued.
+5. Staff: Preparing → Ready. The student sees "Ready to collect".
+6. Student shows the token; staff hand over. It works once only.
+7. Unpaid orders expire after 5 minutes and their stock is released automatically.
 
 ## Key rules
 - The backend is the source of truth for prices, stock, payments and tokens.
-- The frontend never creates tokens or confirms payments.
-- Each canteen admin can only access their own canteen's data.
+- Neither app creates tokens or confirms payments by itself.
+- Each canteen admin/staff can only access their own canteen's data.
+- Version 1 runs at South Canteen only; other canteens can be switched on later.
 
 ## Database
 See the ER diagram: ![ER Diagram](er-diagram.png)

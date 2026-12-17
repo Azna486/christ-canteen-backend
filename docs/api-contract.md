@@ -1,7 +1,7 @@
 # CHRIST Canteen: Backend API Contract (v1 draft)
 
 Owner: Azna (Backend Coordinator)
-Status: DRAFT v1.1 (updated with Research preliminary requirements), for review by Frontend, UI/UX, Research and Testing
+Status: v1.2. Matches the code as built (17 Dec 2026). Version 1 runs at South Canteen only.
 
 ## General rules
 - Base URL (local): `http://localhost:4000/api/v1`
@@ -43,74 +43,76 @@ Every error looks like this:
 
 ## Endpoint list
 
-### Auth (Member B)
-| Method | Path | Who | Purpose |
-|---|---|---|---|
-| POST | /auth/otp/request | Anyone | Send a login OTP to a verified CHRIST email |
-| POST | /auth/otp/verify | Anyone | Check the OTP and log in (returns a token) |
-| GET | /auth/sso/start | Anyone | Start university SSO login (only if IT gives access) |
-| POST | /auth/login | Dev/test only | Test login with seed accounts (disabled in production) |
-| POST | /auth/logout | Logged in | Log out |
-| GET | /auth/me | Logged in | My profile, roles and canteens |
+✅ = built and tested · ⏳ = planned, not in Version 1
 
-### Canteens & menu: student side (Member A)
-| Method | Path | Who | Purpose |
-|---|---|---|---|
-| GET | /canteens | Student | List the 4 canteens with hours and open/closed status |
-| GET | /canteens/{canteenId}/menu | Student | Published menu with price and stock status |
+Two apps use this API: the **Student app** (`/`) and the **Canteen Portal** (`/canteen/`).
 
-### Menu & inventory: admin side (Member A)
-| Method | Path | Who | Purpose |
-|---|---|---|---|
-| GET | /admin/canteens/{canteenId}/menu-items | Canteen Admin | All items, including drafts |
-| POST | /admin/canteens/{canteenId}/menu-items | Canteen Admin | Add an item |
-| PATCH | /admin/canteens/{canteenId}/menu-items/{itemId} | Canteen Admin | Edit name, price, category, schedule |
-| POST | /admin/canteens/{canteenId}/menu-items/{itemId}/publish | Canteen Admin | Publish or unpublish |
-| PATCH | /admin/canteens/{canteenId}/inventory/{itemId} | Canteen Admin/Staff | Update stock, availability, pause |
-| PATCH | /admin/canteens/{canteenId}/settings | Canteen Admin | Update operating hours and accepting-orders switch |
-| POST | /admin/canteens/{canteenId}/images | Canteen Admin | Upload an item image |
+### Auth
+| | Method | Path | Who | Purpose |
+|---|---|---|---|---|
+| ✅ | POST | /auth/login | Dev/test only | Test login with a seed email (switched off when NODE_ENV=production) |
+| ✅ | POST | /auth/logout | Logged in | Log out (ends the session) |
+| ✅ | GET | /auth/me | Logged in | My profile, roles and canteens |
+| ⏳ | POST | /auth/otp/request, /auth/otp/verify | Anyone | Email + OTP login (table `email_otps` ready) |
+| ⏳ | GET | /auth/sso/start | Anyone | University SSO, if IT gives access |
 
-### Checkout & orders: student side (Member A + Member B)
-| Method | Path | Who | Purpose |
-|---|---|---|---|
-| POST | /orders | Student | Create an order from the cart (needs an Idempotency-Key header) |
-| GET | /orders/{orderId} | Student (own) | Order details, status and token |
-| GET | /orders?status=active | Student | My active orders |
-| GET | /orders?status=history | Student | My past orders |
+### Canteens & menu (students)
+| | Method | Path | Who | Purpose |
+|---|---|---|---|---|
+| ✅ | GET | /canteens | Logged in | Active canteens with hours and open/closed status |
+| ✅ | GET | /canteens/{canteenId}/menu | Logged in | Published menu with price, stock status and `maxPerOrder` |
 
-### Payments (Azna)
-| Method | Path | Who | Purpose |
-|---|---|---|---|
-| POST | /orders/{orderId}/payment | Student (own) | Start payment and get the gateway checkout details |
-| GET | /orders/{orderId}/payment-status | Student (own) | Poll after paying: PENDING, CONFIRMED or FAILED |
-| POST | /payments/webhook | Gateway only | Gateway sends the payment result (signature checked) |
-| POST | /orders/{orderId}/cancel | Student (own) | Request cancellation (only before Preparing) |
-| POST | /admin/orders/{orderId}/refunds | Canteen Admin | Approve a refund (to the original payment method) |
-| POST | /superadmin/refunds/{refundId}/resolve | Super Admin | Resolve a disputed refund |
+### Orders (students)
+| | Method | Path | Who | Purpose |
+|---|---|---|---|---|
+| ✅ | POST | /orders | Student | Place an order (needs `Idempotency-Key` header); holds stock 5 minutes |
+| ✅ | GET | /orders?status=active\|history | Student | My active / past orders |
+| ✅ | GET | /orders/{orderId} | Student (own) | Order, items, payment, token, status history |
+| ⏳ | POST | /orders/{orderId}/cancel | Student (own) | Cancel before preparation (rules agreed, not built) |
 
-### Order queue & tokens: canteen side (Member B + Member A)
-| Method | Path | Who | Purpose |
-|---|---|---|---|
-| GET | /admin/canteens/{canteenId}/orders | Canteen Admin/Staff | Incoming orders (filter by status, search by token) |
-| PATCH | /admin/orders/{orderId}/status | Canteen Admin/Staff | Preparing → Ready → Collected |
-| POST | /admin/canteens/{canteenId}/tokens/validate | Canteen Admin/Staff | Check a token or QR before handing over food |
-| POST | /admin/canteens/{canteenId}/tokens/collect | Canteen Admin/Staff | Mark collected (works once only) |
+### Payments
+| | Method | Path | Who | Purpose |
+|---|---|---|---|---|
+| ✅ | POST | /orders/{orderId}/payment | Student (own) | Start payment. With `UPI_QR` returns the UPI link + QR details |
+| ✅ | POST | /orders/{orderId}/payment/submitted | Student (own) | "I've paid" (UPI). Transaction ID optional |
+| ✅ | GET | /orders/{orderId}/payment-status | Student (own) | Poll payment and order status |
+| ✅ | POST | /payments/webhook | Gateway only | Razorpay-format signed webhook (used with `RAZORPAY` / `FAKE`) |
+| ✅ | POST | /dev/fake-gateway/pay | Student, dev only | Test gateway: simulate success or failure |
 
-### Notifications (Member B)
-| Method | Path | Who | Purpose |
-|---|---|---|---|
-| GET | /notifications | Logged in | My notifications (e.g. "Order ready") |
+### Canteen Portal: orders, payments, tokens
+| | Method | Path | Who | Purpose |
+|---|---|---|---|---|
+| ✅ | GET | /admin/canteens/{canteenId}/orders?view=verify\|new\|preparing\|ready\|done | Canteen admin/staff | Order queue + counts per tab |
+| ✅ | POST | /admin/payments/{paymentId}/verify | Canteen admin/staff | Confirm (`approve: true`) or reject a UPI payment |
+| ✅ | PATCH | /admin/orders/{orderId}/status | Canteen admin/staff | CONFIRMED → PREPARING → READY |
+| ✅ | POST | /admin/canteens/{canteenId}/tokens/validate | Canteen admin/staff | Check a token ("42", "SOU-0042") or QR value |
+| ✅ | POST | /admin/canteens/{canteenId}/tokens/collect | Canteen admin/staff | Hand over: works exactly once |
 
-### Admin & reports (Member B)
-| Method | Path | Who | Purpose |
-|---|---|---|---|
-| GET | /admin/canteens/{canteenId}/dashboard | Canteen Admin | Today's counts and low-stock alerts |
-| GET | /admin/canteens/{canteenId}/reports?period=daily | Canteen Admin | Sales summary |
-| GET | /superadmin/overview | Super Admin | All 4 canteens summary |
-| GET/POST/PATCH | /superadmin/users | Super Admin | Manage canteen accounts and roles |
-| GET | /superadmin/audit-logs | Super Admin | Audit trail |
+### Canteen Portal: menu, stock, settings
+| | Method | Path | Who | Purpose |
+|---|---|---|---|---|
+| ✅ | GET | /admin/canteens/{canteenId}/menu-items | Canteen admin/staff | All items incl. drafts/archived, categories, canteen settings |
+| ✅ | POST | /admin/canteens/{canteenId}/categories | Canteen admin | Add a category |
+| ✅ | POST | /admin/canteens/{canteenId}/menu-items | Canteen admin | Add an item (with starting stock) |
+| ✅ | PATCH | /admin/canteens/{canteenId}/menu-items/{itemId} | Canteen admin | Edit, publish/hide (`status`), archive |
+| ✅ | PATCH | /admin/canteens/{canteenId}/inventory/{itemId} | Canteen admin/staff | Plates left, available/sold out, pause |
+| ✅ | PATCH | /admin/canteens/{canteenId}/settings | Canteen admin | Opening hours, pause all orders, UPI ID |
+| ⏳ | POST | /admin/canteens/{canteenId}/images | Canteen admin | Image upload (V1: `imageUrl` link field only) |
 
----
+### Later (not in Version 1)
+⏳ Refund flow screens, Super Admin account management, reports and dashboards, notifications list, favourites, feedback.
+
+Super Admin can use every Canteen Portal endpoint for any canteen.
+
+### Rate limits
+| Endpoint | Limit |
+|---|---|
+| POST /auth/login | 10 per minute per email + IP |
+| POST /orders | 15 per minute per login |
+| POST /orders/{id}/payment… | 20 per minute per login |
+| Token validate/collect | 120 per minute per login |
+
+Over the limit → `429 TOO_MANY_REQUESTS` with a `Retry-After` header.
 
 ## Detailed examples: main student flow
 
@@ -271,6 +273,34 @@ Response 200 (failed or expired):
 
 If it's still PENDING after 60 seconds, show "Payment is being verified. Check My Orders." The order will appear there once confirmed.
 
+### 5b. UPI QR payment (Version 1 method, `PAYMENT_GATEWAY=UPI_QR`)
+No gateway fees: the student pays South Canteen's UPI ID directly. The order is confirmed **only** after canteen staff see the money in their UPI app.
+
+`POST /orders/{orderId}/payment` response:
+```json
+{
+  "orderId": "8b0c2f4e-...",
+  "gateway": "UPI_QR",
+  "amountPaise": 8000,
+  "upi": {
+    "payeeId": "southcanteen@okaxis",
+    "payeeName": "South Canteen",
+    "amount": "80.00",
+    "reference": "CC-8B0C2F4E",
+    "link": "upi://pay?pa=southcanteen@okaxis&pn=South%20Canteen&am=80.00&cu=INR&tn=CHRIST%20Canteen%20CC-8B0C2F4E"
+  }
+}
+```
+Frontend shows the QR of `link` (and an "Open UPI app" button on phones).
+
+After paying, `POST /orders/{orderId}/payment/submitted` with `{}` or `{ "utr": "412345678901" }`.
+Order stays `PENDING_PAYMENT` with payment `SUBMITTED`; its stock stays held until staff decide.
+
+Staff: `POST /admin/payments/{paymentId}/verify` with `{ "approve": true }` → order `CONFIRMED`, token issued.
+Or `{ "approve": false, "reason": "Not received" }` → payment `FAILED`, the student sees the reason and can try again.
+
+Errors: `PAYMENT_UNDER_REVIEW` (already submitted), `UTR_ALREADY_USED`, `PAYMENT_NOT_PENDING`, `ORDER_NOT_PAYABLE`.
+
 ### 6. View an order and its token
 `GET /orders/{orderId}`
 
@@ -302,7 +332,7 @@ A student can only open their own orders; anyone else gets 404.
 ## Detailed examples: canteen side
 
 ### 7. Incoming order queue
-`GET /admin/canteens/1/orders?status=CONFIRMED,PREPARING,READY&search=SOU-0042&page=1&limit=20`
+`GET /admin/canteens/1/orders?view=new` (tabs: `verify`, `new`, `preparing`, `ready`, `done`) or `?search=SOU-0042`
 
 All filters are optional. A Canteen Admin/Staff can only use their own `canteenId`; any other canteen returns 403.
 
@@ -462,3 +492,4 @@ Every change is saved in the order's status history with who made it and when.
 ## Change log
 - 9 Dec 2026: v1 draft created (rules, endpoint list, student flow, canteen flow, webhook, status rules).
 - 14 Dec 2026: v1.1 updated from Research: email OTP login endpoints, per-item limit (default 5), canteen hours editable by admin, cancellation and refund rules, uncollected-order rule, refund disputes to Super Admin.
+- 17 Dec 2026: v1.2. Updated to match the built system: UPI QR payments with staff verification, Canteen Portal endpoints (queue views, verify, menu/stock/settings), rate limits, South Canteen only. Planned items marked ⏳.

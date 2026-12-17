@@ -20,12 +20,6 @@ export default function Layout() {
             CHRIST Canteen
           </Link>
           <div className="flex items-center gap-3 text-sm">
-            {hasRole('CANTEEN_ADMIN', 'CANTEEN_STAFF', 'SUPER_ADMIN') && (
-              <>
-                <Link to="/admin" className="text-stone-700 hover:text-blue-900">Orders</Link>
-                <Link to="/admin/menu" className="text-stone-700 hover:text-blue-900">Menu</Link>
-              </>
-            )}
             {hasRole('STUDENT') && (
               <>
                 <Link to="/orders" className="text-stone-700 hover:text-blue-900">My orders</Link>

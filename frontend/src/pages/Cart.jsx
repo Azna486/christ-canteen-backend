@@ -23,7 +23,7 @@ export default function Cart() {
     return (
       <div className="py-10 text-center">
         <p className="text-stone-600">Your cart is empty.</p>
-        <Link to="/" className="mt-3 inline-block font-medium text-blue-800 hover:underline">Browse canteens</Link>
+        <Link to="/" className="mt-3 inline-block font-medium text-blue-800 hover:underline">Browse the menu</Link>
       </div>
     );
   }
@@ -101,7 +101,7 @@ export default function Cart() {
       >
         {busy ? 'Placing order…' : `Place order · ${rupees(total)}`}
       </button>
-      <Link to={`/canteens/${cart.canteenId}`} className="mt-3 block text-center text-sm text-blue-800 hover:underline">
+      <Link to="/" className="mt-3 block text-center text-sm text-blue-800 hover:underline">
         Add more items
       </Link>
     </div>

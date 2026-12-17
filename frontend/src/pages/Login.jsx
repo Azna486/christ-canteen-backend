@@ -4,14 +4,17 @@ import { useAuth } from '../auth.jsx';
 
 // Test accounts from the seed data. Development only: real students will
 // log in with university SSO or email + OTP.
-const TEST_ACCOUNTS = [
+const STUDENT_ACCOUNTS = [
   ['student1@test.christuniversity.in', 'Student'],
-  ['admin.south@test.christuniversity.in', 'South Canteen admin'],
-  ['staff.south@test.christuniversity.in', 'South Canteen staff'],
-  ['superadmin@test.christuniversity.in', 'Super Admin']
+  ['student2@test.christuniversity.in', 'Student 2']
 ];
 
-export default function Login() {
+export default function Login({
+  title = 'CHRIST Canteen',
+  subtitle = 'Pre-order from South Canteen and skip the queue.',
+  accounts = STUDENT_ACCOUNTS,
+  otherApp = { href: '/canteen/', label: 'Canteen staff? Open the Canteen Portal' }
+}) {
   const { user, login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -37,8 +40,8 @@ export default function Login() {
   return (
     <div className="flex min-h-screen items-center justify-center px-4">
       <div className="w-full max-w-sm">
-        <h1 className="text-2xl font-semibold tracking-tight text-blue-900">CHRIST Canteen</h1>
-        <p className="mt-1 text-sm text-stone-600">Pre-order your food, skip the queue.</p>
+        <h1 className="text-2xl font-semibold tracking-tight text-blue-900">{title}</h1>
+        <p className="mt-1 text-sm text-stone-600">{subtitle}</p>
 
         <form
           className="mt-8 space-y-3"
@@ -68,7 +71,7 @@ export default function Login() {
         <div className="mt-8 rounded-lg border border-dashed border-stone-300 p-4">
           <p className="text-xs font-medium uppercase tracking-wide text-stone-500">Test accounts (development only)</p>
           <ul className="mt-2 space-y-1">
-            {TEST_ACCOUNTS.map(([addr, label]) => (
+            {accounts.map(([addr, label]) => (
               <li key={addr}>
                 <button
                   type="button"
@@ -82,6 +85,12 @@ export default function Login() {
             ))}
           </ul>
         </div>
+
+        {otherApp && (
+          <a href={otherApp.href} className="mt-6 block text-center text-sm text-stone-600 hover:text-blue-900 hover:underline">
+            {otherApp.label}
+          </a>
+        )}
       </div>
     </div>
   );

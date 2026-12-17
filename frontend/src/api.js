@@ -1,6 +1,9 @@
 // Talks to the backend. Every call goes through here so the login token
 // and the error format are handled in one place.
-const TOKEN_KEY = 'canteen_token';
+// Each app keeps its own login, so a student and a staff member can be
+// signed in on the same computer in different tabs.
+let TOKEN_KEY = 'canteen_token';
+export function setTokenKey(key) { TOKEN_KEY = key; }
 
 export function getToken() {
   try { return localStorage.getItem(TOKEN_KEY); } catch { return null; }

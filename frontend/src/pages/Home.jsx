@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { api } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import { Empty, ErrorBox, Loading } from '../components/Status.jsx';
+import Menu from './Menu.jsx';
 
 export default function Home() {
   const { user } = useAuth();
@@ -15,6 +16,9 @@ export default function Home() {
   }, []);
 
   useEffect(load, [load]);
+
+  // Only one canteen running (Version 1: South Canteen): go straight to its menu.
+  if (canteens && canteens.length === 1) return <Menu canteenId={canteens[0].id} single />;
 
   return (
     <div>

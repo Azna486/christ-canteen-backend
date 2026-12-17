@@ -30,8 +30,9 @@ function VegDot({ isVeg }) {
   );
 }
 
-export default function Menu() {
-  const { canteenId } = useParams();
+export default function Menu({ canteenId: fixedId, single = false }) {
+  const params = useParams();
+  const canteenId = fixedId ?? params.canteenId;
   const [menu, setMenu] = useState(null);
   const [error, setError] = useState(null);
   const { cart, count, total, add, setQty } = useCart();
@@ -78,8 +79,8 @@ export default function Menu() {
 
   return (
     <div>
-      <Link to="/" className="text-sm text-blue-800 hover:underline">← All canteens</Link>
-      <h1 className="mt-2 text-xl font-semibold">{canteen.name}</h1>
+      {!single && <Link to="/" className="text-sm text-blue-800 hover:underline">← All canteens</Link>}
+      <h1 className={`${single ? '' : 'mt-2 '}text-xl font-semibold`}>{canteen.name}</h1>
       <p className="text-sm text-stone-600">
         {canteen.opensAt}–{canteen.closesAt} · {open ? 'Taking orders now' : 'Not taking orders right now'}
       </p>

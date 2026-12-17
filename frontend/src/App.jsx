@@ -7,8 +7,6 @@ import Menu from './pages/Menu.jsx';
 import Cart from './pages/Cart.jsx';
 import Order from './pages/Order.jsx';
 import MyOrders from './pages/MyOrders.jsx';
-import Queue from './pages/admin/Queue.jsx';
-import MenuAdmin from './pages/admin/MenuAdmin.jsx';
 
 // Only lets logged-in users through; others go to /login.
 function RequireLogin({ children }) {
@@ -19,19 +17,17 @@ function RequireLogin({ children }) {
   return children;
 }
 
-const STAFF = ['CANTEEN_ADMIN', 'CANTEEN_STAFF', 'SUPER_ADMIN'];
-
-// Students see the ordering pages; canteen staff and admins go to the order queue.
+// The student app is for students only. Staff accounts are sent to the Canteen Portal.
 function StudentOnly({ children }) {
-  const { hasRole } = useAuth();
-  if (!hasRole('STUDENT') && hasRole(...STAFF)) return <Navigate to="/admin" replace />;
-  return children;
-}
-
-function StaffOnly({ children }) {
-  const { hasRole } = useAuth();
-  if (!hasRole(...STAFF)) return <Navigate to="/" replace />;
-  return children;
+  const { hasRole, logout } = useAuth();
+  if (hasRole('STUDENT')) return children;
+  return (
+    <div className="py-10 text-center">
+      <p className="text-stone-700">This is the student ordering app.</p>
+      <a href="/canteen/" className="mt-3 inline-block font-medium text-blue-800 hover:underline">Go to the Canteen Portal →</a>
+      <button onClick={logout} className="mt-3 block w-full text-sm text-stone-600 hover:underline">Log out</button>
+    </div>
+  );
 }
 
 export default function App() {
@@ -44,8 +40,6 @@ export default function App() {
         <Route path="/cart" element={<StudentOnly><Cart /></StudentOnly>} />
         <Route path="/orders" element={<StudentOnly><MyOrders /></StudentOnly>} />
         <Route path="/orders/:orderId" element={<StudentOnly><Order /></StudentOnly>} />
-        <Route path="/admin" element={<StaffOnly><Queue /></StaffOnly>} />
-        <Route path="/admin/menu" element={<StaffOnly><MenuAdmin /></StaffOnly>} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

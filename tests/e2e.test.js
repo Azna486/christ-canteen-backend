@@ -38,7 +38,13 @@ const order = (token, items, key = crypto.randomUUID()) =>
   call('POST', '/orders', { token, body: { canteenId: CANTEEN, items }, headers: { 'Idempotency-Key': key } });
 
 test('backend and database are up', async () => {
-  const r = await call('GET', '/health');
+  let r;
+  try {
+    r = await call('GET', '/health');
+  } catch {
+    console.error(`\n  ✖ Can't reach the backend at ${API}.\n    Start it first in another terminal with:  npm run dev\n`);
+    process.exit(1);
+  }
   assert.equal(r.status, 200, 'Is the backend running? Start it with npm run dev');
   assert.equal(r.data.status, 'ok');
 });

@@ -8,6 +8,7 @@ import Cart from './pages/Cart.jsx';
 import Order from './pages/Order.jsx';
 import MyOrders from './pages/MyOrders.jsx';
 import Queue from './pages/admin/Queue.jsx';
+import MenuAdmin from './pages/admin/MenuAdmin.jsx';
 
 // Only lets logged-in users through; others go to /login.
 function RequireLogin({ children }) {
@@ -44,6 +45,7 @@ export default function App() {
         <Route path="/orders" element={<StudentOnly><MyOrders /></StudentOnly>} />
         <Route path="/orders/:orderId" element={<StudentOnly><Order /></StudentOnly>} />
         <Route path="/admin" element={<StaffOnly><Queue /></StaffOnly>} />
+        <Route path="/admin/menu" element={<StaffOnly><MenuAdmin /></StaffOnly>} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

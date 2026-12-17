@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, rupees } from '../../api.js';
-import { useAuth } from '../../auth.jsx';
 import { Empty, ErrorBox, Loading } from '../../components/Status.jsx';
 import TokenLookup from './TokenLookup.jsx';
+import useMyCanteens, { CanteenPicker, useSelectedCanteen } from './useMyCanteens.jsx';
 
 const REFRESH_MS = 10000;
 const TABS = [
@@ -16,22 +16,6 @@ const TABS = [
 const fmtTime = (iso) => new Date(iso).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
 const fmtUtr = (u) => (u || '').replace(/(\d{4})(?=\d)/g, '$1 ');
 
-// Canteens this user can manage (Super Admin: all of them).
-function useMyCanteens() {
-  const { user, hasRole } = useAuth();
-  const [list, setList] = useState(null);
-  useEffect(() => {
-    if (hasRole('SUPER_ADMIN')) {
-      api('/canteens').then((d) => setList(d.data.map((c) => ({ id: c.id, name: c.name, code: c.code })))).catch(() => setList([]));
-    } else {
-      const seen = new Map();
-      user.roles.filter((r) => r.canteenId).forEach((r) => seen.set(r.canteenId, { id: r.canteenId, name: r.canteenName, code: r.canteenCode }));
-      setList([...seen.values()]);
-    }
-  }, [user, hasRole]);
-  return list;
-}
-
 function Btn({ children, tone = 'primary', ...rest }) {
   const cls = {
     primary: 'bg-blue-900 text-white hover:bg-blue-800',
@@ -43,14 +27,13 @@ function Btn({ children, tone = 'primary', ...rest }) {
 
 export default function Queue() {
   const canteens = useMyCanteens();
-  const [canteenId, setCanteenId] = useState(null);
+  const [canteenId, setCanteenId] = useSelectedCanteen(canteens);
   const [tab, setTab] = useState('new');
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
   const [busyId, setBusyId] = useState(null);
   const [flash, setFlash] = useState('');
 
-  useEffect(() => { if (canteens && canteens.length && !canteenId) setCanteenId(canteens[0].id); }, [canteens, canteenId]);
 
   const load = useCallback(() => {
     if (!canteenId) return;
@@ -109,16 +92,7 @@ export default function Queue() {
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-xl font-semibold">{current ? current.name : ''} · Orders</h1>
-        {canteens.length > 1 && (
-          <select
-            value={canteenId || ''}
-            onChange={(e) => setCanteenId(Number(e.target.value))}
-            className="rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm"
-            aria-label="Canteen"
-          >
-            {canteens.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </select>
-        )}
+        <CanteenPicker canteens={canteens} value={canteenId} onChange={setCanteenId} />
       </div>
 
       {canteenId && <TokenLookup canteenId={canteenId} onDone={load} />}

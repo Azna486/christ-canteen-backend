@@ -19,6 +19,7 @@ api.get('/health', async (req, res) => {
 // Modules
 api.use('/auth', require('./modules/auth/routes'));
 api.use('/', require('./modules/menu/routes'));
+api.use('/', require('./modules/menu/admin'));
 api.use('/orders', require('./modules/orders/routes'));
 api.use('/', require('./modules/payments/routes'));
 api.use('/', require('./modules/lifecycle/routes'));

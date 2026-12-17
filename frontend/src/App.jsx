@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation, useOutletContext } from 'react-router-dom';
 import { useAuth } from './auth.jsx';
 import Layout from './components/Layout.jsx';
 import Login from './pages/Login.jsx';
@@ -7,6 +7,7 @@ import Menu from './pages/Menu.jsx';
 import Cart from './pages/Cart.jsx';
 import Order from './pages/Order.jsx';
 import MyOrders from './pages/MyOrders.jsx';
+import Notifications from './pages/Notifications.jsx';
 
 // Only lets logged-in users through; others go to /login.
 function RequireLogin({ children }) {
@@ -30,6 +31,11 @@ function StudentOnly({ children }) {
   );
 }
 
+function NotificationsPage() {
+  const ctx = useOutletContext();
+  return <Notifications onRead={ctx && ctx.refreshUnread} />;
+}
+
 export default function App() {
   return (
     <Routes>
@@ -40,6 +46,7 @@ export default function App() {
         <Route path="/cart" element={<StudentOnly><Cart /></StudentOnly>} />
         <Route path="/orders" element={<StudentOnly><MyOrders /></StudentOnly>} />
         <Route path="/orders/:orderId" element={<StudentOnly><Order /></StudentOnly>} />
+        <Route path="/notifications" element={<StudentOnly><NotificationsPage /></StudentOnly>} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

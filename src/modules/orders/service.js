@@ -68,7 +68,7 @@ async function expireStaleOrders() {
 // Full order as the API contract describes it.
 async function loadOrder(orderId, db = pool) {
   const o = await db.query(
-    `SELECT o.*, c.code AS canteen_code, c.name AS canteen_name,
+    `SELECT o.*, c.code AS canteen_code, c.name AS canteen_name, c.closes_at,
             u.full_name AS student_name,
             t.token_code, t.business_date, t.qr_secret
        FROM orders o
@@ -80,22 +80,24 @@ async function loadOrder(orderId, db = pool) {
   );
   if (!o.rows.length) return null;
   const r = o.rows[0];
-  const [items, history, pay] = await Promise.all([
+  const [items, history, pay, refund] = await Promise.all([
     db.query(
       `SELECT menu_item_id, item_name, unit_price_paise, quantity, line_total_paise
          FROM order_items WHERE order_id = $1 ORDER BY id`, [orderId]),
     db.query(
-      `SELECT to_status, created_at FROM order_status_history WHERE order_id = $1 ORDER BY created_at, id`, [orderId]),
+      `SELECT to_status, created_at, note FROM order_status_history WHERE order_id = $1 ORDER BY created_at, id`, [orderId]),
     db.query(
       `SELECT status, gateway_payment_id, failure_reason, utr FROM payments
-        WHERE order_id = $1 ORDER BY (status = 'CAPTURED') DESC, updated_at DESC LIMIT 1`, [orderId])
+        WHERE order_id = $1 ORDER BY (status = 'CAPTURED') DESC, updated_at DESC LIMIT 1`, [orderId]),
+    db.query(
+      `SELECT status, amount_paise, reason, updated_at FROM refunds WHERE order_id = $1 ORDER BY created_at DESC LIMIT 1`, [orderId])
   ]);
   return {
     orderId: r.id,
     studentId: r.student_id,
     studentName: r.student_name,
     status: r.status,
-    canteen: { id: r.canteen_id, code: r.canteen_code, name: r.canteen_name },
+    canteen: { id: r.canteen_id, code: r.canteen_code, name: r.canteen_name, closesAt: r.closes_at ? String(r.closes_at).slice(0, 5) : null },
     items: items.rows.map((i) => ({
       menuItemId: i.menu_item_id,
       name: i.item_name,
@@ -112,7 +114,10 @@ async function loadOrder(orderId, db = pool) {
     token: r.token_code
       ? { code: r.token_code, businessDate: fmtDate(r.business_date), qrValue: r.qr_secret }
       : null,
-    statusHistory: history.rows.map((h) => ({ status: h.to_status, at: h.created_at })),
+    refund: refund.rows.length
+      ? { status: refund.rows[0].status, amountPaise: refund.rows[0].amount_paise, reason: refund.rows[0].reason, updatedAt: refund.rows[0].updated_at }
+      : null,
+    statusHistory: history.rows.map((h) => ({ status: h.to_status, at: h.created_at, note: h.note })),
     createdAt: r.created_at,
     confirmedAt: r.confirmed_at,
     collectedAt: r.collected_at

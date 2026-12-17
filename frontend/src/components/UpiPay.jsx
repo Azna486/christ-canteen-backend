@@ -12,7 +12,6 @@ export default function UpiPay({ order, checkout, onSubmitted, onCancel }) {
   const [utr, setUtr] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const [showUtr, setShowUtr] = useState(false);
 
   useEffect(() => {
     QRCode.toDataURL(upi.link, { margin: 1, width: 240, errorCorrectionLevel: 'M' })
@@ -24,13 +23,13 @@ export default function UpiPay({ order, checkout, onSubmitted, onCancel }) {
     e.preventDefault();
     setError('');
     const clean = utr.replace(/\s/g, '');
-    if (clean && !/^\d{12}$/.test(clean)) {
-      setError('The transaction ID has 12 digits. Leave it empty if you can\'t find it.');
+    if (!/^\d{12}$/.test(clean)) {
+      setError('The UPI transaction ID has exactly 12 digits.');
       return;
     }
     setBusy(true);
     try {
-      await api(`/orders/${order.orderId}/payment/submitted`, { method: 'POST', body: clean ? { utr: clean } : {} });
+      await api(`/orders/${order.orderId}/payment/submitted`, { method: 'POST', body: { utr: clean } });
       onSubmitted();
     } catch (err) {
       setError(err.message);
@@ -70,34 +69,26 @@ export default function UpiPay({ order, checkout, onSubmitted, onCancel }) {
       </dl>
 
       <form onSubmit={submit} className="mt-5 border-t border-stone-200 pt-4">
-        <p className="text-sm font-semibold">Step 2 · Paid? Tell the canteen</p>
-        <p className="mt-0.5 text-xs text-stone-600">The canteen will check its UPI account for {rupees(order.totalPaise)} with note {upi.reference}, then send your token.</p>
-
-        {showUtr ? (
-          <div className="mt-3">
-            <label htmlFor="utr" className="text-sm font-medium">UPI transaction ID (optional)</label>
-            <input
-              id="utr"
-              inputMode="numeric"
-              autoComplete="off"
-              maxLength={16}
-              value={utr}
-              onChange={(e) => setUtr(e.target.value.replace(/[^\d ]/g, ''))}
-              placeholder="12 digits, e.g. 412345678901"
-              className="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2.5 font-mono tracking-wider focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/30"
-            />
-          </div>
-        ) : (
-          <button type="button" onClick={() => setShowUtr(true)} className="mt-2 text-sm text-blue-800 hover:underline">
-            + Add transaction ID (helps the canteen find it faster)
-          </button>
-        )}
-
+        <label htmlFor="utr" className="text-sm font-semibold">Step 2 · Enter the UPI transaction ID</label>
+        <p className="mt-0.5 text-xs text-stone-600">
+          After paying, your UPI app shows a 12-digit number called <b>UPI transaction ID</b>, <b>UTR</b> or <b>UPI Ref No.</b>
+        </p>
+        <input
+          id="utr"
+          required
+          inputMode="numeric"
+          autoComplete="off"
+          maxLength={16}
+          value={utr}
+          onChange={(e) => setUtr(e.target.value.replace(/[^\d ]/g, ''))}
+          placeholder="e.g. 412345678901"
+          className="mt-2 w-full rounded-lg border border-stone-300 px-3 py-2.5 text-center font-mono text-lg tracking-wider focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/30"
+        />
         {error && <p className="mt-2 text-sm text-red-700" role="alert">{error}</p>}
-        <button type="submit" disabled={busy} className="mt-3 w-full rounded-xl bg-blue-900 px-4 py-3 font-medium text-white hover:bg-blue-800 disabled:opacity-60">
-          {busy ? 'Sending…' : "I've paid"}
+        <button type="submit" disabled={busy || utr.replace(/\s/g, '').length !== 12} className="mt-3 w-full rounded-xl bg-blue-900 px-4 py-3 font-medium text-white hover:bg-blue-800 disabled:opacity-60">
+          {busy ? 'Sending…' : "I've paid, submit"}
         </button>
-        <p className="mt-2 text-center text-xs text-stone-500">Only tap this after the payment succeeded in your UPI app.</p>
+        <p className="mt-2 text-center text-xs text-stone-500">The canteen checks this ID against their UPI account before giving you a token.</p>
         <button type="button" onClick={onCancel} className="mt-1 w-full text-sm text-stone-600 hover:underline">Cancel</button>
       </form>
     </div>

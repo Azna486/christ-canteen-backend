@@ -60,12 +60,19 @@ export function CartProvider({ children }) {
 
   const clear = useCallback(() => setCart(empty), []);
 
+  // Replaces the whole cart (used by "Order again").
+  const replace = useCallback((canteen, lines) => {
+    const items = {};
+    lines.forEach((l) => { items[l.id] = l; });
+    setCart(lines.length ? { canteenId: canteen.id, canteenName: canteen.name, items } : empty);
+  }, []);
+
   const lines = useMemo(() => Object.values(cart.items), [cart]);
   const count = lines.reduce((s, l) => s + l.quantity, 0);
   const total = lines.reduce((s, l) => s + l.quantity * l.pricePaise, 0);
 
   return (
-    <CartContext.Provider value={{ cart, lines, count, total, add, setQty, updatePrice, clear }}>
+    <CartContext.Provider value={{ cart, lines, count, total, add, setQty, updatePrice, clear, replace }}>
       {children}
     </CartContext.Provider>
   );

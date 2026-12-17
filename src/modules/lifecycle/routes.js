@@ -7,6 +7,7 @@ const { audit } = require('../../lib/audit');
 const v = require('../../lib/validate');
 const { addHistory } = require('../orders/service');
 const { processEvent } = require('../payments/routes');
+const { cancelOrder } = require('../orders/cancel');
 
 const router = express.Router();
 const STAFF = ['CANTEEN_ADMIN', 'CANTEEN_STAFF', 'SUPER_ADMIN'];
@@ -73,7 +74,9 @@ router.get('/admin/canteens/:canteenId/orders', requireAuth, requireRole(...STAF
        count(*) FILTER (WHERE o.status = 'PREPARING')::int AS preparing,
        count(*) FILTER (WHERE o.status = 'READY')::int AS ready,
        (SELECT count(*)::int FROM payments p JOIN orders o2 ON o2.id = p.order_id
-         WHERE o2.canteen_id = $1 AND p.status = 'SUBMITTED') AS verify
+         WHERE o2.canteen_id = $1 AND p.status = 'SUBMITTED') AS verify,
+       (SELECT count(*)::int FROM refunds rf JOIN orders o3 ON o3.id = rf.order_id
+         WHERE o3.canteen_id = $1 AND rf.status IN ('REQUESTED', 'APPROVED', 'PROCESSING')) AS refunds
      FROM orders o WHERE o.canteen_id = $1`,
     [canteenId]
   );
@@ -174,6 +177,80 @@ router.post('/admin/payments/:paymentId/verify', requireAuth, requireRole(...STA
       action: 'UPI_REJECTED', before: { utr: pay.utr }, after: { reason }, ip: req.ip });
   });
   res.json({ ok: true, outcome: 'REJECTED' });
+});
+
+// POST /admin/orders/:orderId/cancel  { "reason": "Biryani ran out" }
+// Canteen admin cancels an order it can't make (before it's ready). A paid order gets a refund.
+router.post('/admin/orders/:orderId/cancel', requireAuth, requireRole('CANTEEN_ADMIN', 'SUPER_ADMIN'), async (req, res) => {
+  const orderId = v.uuid(req.params.orderId, 'orderId');
+  const reason = typeof (req.body && req.body.reason) === 'string' ? req.body.reason.trim().slice(0, 200) : '';
+  if (!reason) throw badRequest('Give a reason (the student will see it)', { reason: 'required' });
+  const o = await pool.query('SELECT canteen_id FROM orders WHERE id = $1', [orderId]);
+  if (!o.rows.length) throw notFound('Order not found');
+  assertCanteenAccess(req.user, o.rows[0].canteen_id, ['CANTEEN_ADMIN']);
+  res.json(await cancelOrder({ orderId, user: req.user, by: 'canteen', reason, ip: req.ip }));
+});
+
+// GET /admin/canteens/:canteenId/refunds?status=open|done
+router.get('/admin/canteens/:canteenId/refunds', requireAuth, requireRole(...STAFF), async (req, res) => {
+  const canteenId = v.intId(req.params.canteenId, 'canteenId');
+  assertCanteenAccess(req.user, canteenId);
+  const open = req.query.status !== 'done';
+  const { rows } = await pool.query(
+    `SELECT rf.id, rf.status, rf.amount_paise, rf.reason, rf.created_at, rf.updated_at,
+            o.id AS order_id, t.token_code, u.full_name, u.register_number, u.email,
+            p.utr, p.method, p.gateway
+       FROM refunds rf
+       JOIN orders o ON o.id = rf.order_id
+       JOIN users u ON u.id = o.student_id
+       JOIN payments p ON p.id = rf.payment_id
+       LEFT JOIN tokens t ON t.order_id = o.id
+      WHERE o.canteen_id = $1 AND rf.status ${open ? "IN ('REQUESTED', 'APPROVED', 'PROCESSING')" : "IN ('COMPLETED', 'REJECTED', 'FAILED')"}
+      ORDER BY rf.created_at ${open ? 'ASC' : 'DESC'} LIMIT 100`,
+    [canteenId]
+  );
+  res.json({
+    data: rows.map((r) => ({
+      refundId: r.id,
+      status: r.status,
+      amountPaise: r.amount_paise,
+      reason: r.reason,
+      orderId: r.order_id,
+      tokenCode: r.token_code,
+      reference: 'CC-' + r.order_id.replace(/-/g, '').slice(0, 8).toUpperCase(),
+      studentName: r.full_name,
+      registerNumber: r.register_number,
+      studentEmail: r.email,
+      payment: { method: r.method, utr: r.utr, gateway: r.gateway },
+      createdAt: r.created_at,
+      updatedAt: r.updated_at
+    }))
+  });
+});
+
+// POST /admin/refunds/:refundId/complete  { "note": "Sent back via GPay" }
+// With UPI QR, the canteen admin sends the money back from the canteen's UPI app, then marks it done.
+router.post('/admin/refunds/:refundId/complete', requireAuth, requireRole('CANTEEN_ADMIN', 'SUPER_ADMIN'), async (req, res) => {
+  const refundId = v.uuid(req.params.refundId, 'refundId');
+  const note = typeof (req.body && req.body.note) === 'string' ? req.body.note.slice(0, 200) : null;
+  const out = await withTransaction(async (client) => {
+    const r = await client.query(
+      `SELECT rf.*, o.canteen_id, o.student_id FROM refunds rf JOIN orders o ON o.id = rf.order_id WHERE rf.id = $1 FOR UPDATE OF rf`,
+      [refundId]);
+    if (!r.rows.length) throw notFound('Refund not found');
+    const rf = r.rows[0];
+    assertCanteenAccess(req.user, rf.canteen_id, ['CANTEEN_ADMIN']);
+    if (!['REQUESTED', 'APPROVED', 'PROCESSING'].includes(rf.status)) throw conflict('REFUND_DONE', 'This refund has already been handled');
+    await client.query(`UPDATE refunds SET status = 'COMPLETED', approved_by = COALESCE(approved_by, $2), updated_at = now() WHERE id = $1`, [refundId, req.user.id]);
+    await client.query(
+      `INSERT INTO notifications (user_id, canteen_id, order_id, type, title, body)
+       VALUES ($1, $2, $3, 'REFUND_UPDATE', 'Refund sent', $4)`,
+      [rf.student_id, rf.canteen_id, rf.order_id, `₹${(rf.amount_paise / 100).toFixed(2)} has been sent back to you.`]);
+    await audit(client, { actorId: req.user.id, canteenId: rf.canteen_id, entityType: 'REFUND', entityId: refundId,
+      action: 'REFUND_COMPLETED', before: { status: rf.status }, after: { status: 'COMPLETED', note }, ip: req.ip });
+    return { refundId, status: 'COMPLETED' };
+  });
+  res.json(out);
 });
 
 module.exports = router;

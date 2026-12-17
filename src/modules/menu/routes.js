@@ -4,6 +4,7 @@ const { pool } = require('../../db');
 const { requireAuth } = require('../../lib/auth');
 const { notFound } = require('../../lib/errors');
 const v = require('../../lib/validate');
+const { queueInfo } = require('../orders/queue');
 
 const router = express.Router();
 
@@ -93,7 +94,7 @@ router.get('/canteens/:canteenId/menu', requireAuth, async (req, res) => {
   }
 
   const ct = canteenJson(c.rows[0]);
-  res.json({ canteen: ct, categories });
+  res.json({ canteen: ct, categories, queue: await queueInfo(canteenId) });
 });
 
 module.exports = router;

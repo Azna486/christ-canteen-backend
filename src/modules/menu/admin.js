@@ -131,7 +131,7 @@ function readItem(body, partial) {
   if (has(body, 'maxPerOrder')) out.max_per_order = int(body.maxPerOrder, 'maxPerOrder', 1, 20);
   if (has(body, 'imageUrl')) {
     const u = str(body.imageUrl, 'imageUrl', { max: 500 });
-    if (u && !/^https:\/\//.test(u)) throw badRequest('Image link must start with https://', { imageUrl: 'invalid' });
+    if (u && !/^https:\/\//.test(u) && !/^\/uploads\/menu\/[\w.-]+$/.test(u)) throw badRequest('Image link must start with https://', { imageUrl: 'invalid' });
     out.image_url = u;
   }
   if (has(body, 'availableFrom') || has(body, 'availableUntil')) {

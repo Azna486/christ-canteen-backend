@@ -23,6 +23,15 @@ export function AuthProvider({ children }) {
     return d.user;
   }, []);
 
+  // Email + OTP: step 1 sends the code, step 2 logs in.
+  const requestCode = useCallback((email) => api('/auth/otp/request', { method: 'POST', body: { email } }), []);
+  const verifyCode = useCallback(async (email, code) => {
+    const d = await api('/auth/otp/verify', { method: 'POST', body: { email, code } });
+    setToken(d.token);
+    setUser(d.user);
+    return d.user;
+  }, []);
+
   const logout = useCallback(async () => {
     try { await api('/auth/logout', { method: 'POST' }); } catch { /* already logged out */ }
     clearToken();
@@ -32,7 +41,7 @@ export function AuthProvider({ children }) {
   const hasRole = useCallback((...codes) => !!user && user.roles.some((r) => codes.includes(r.role)), [user]);
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, logout, hasRole }}>
+    <AuthContext.Provider value={{ user, loading, login, requestCode, verifyCode, logout, hasRole }}>
       {children}
     </AuthContext.Provider>
   );

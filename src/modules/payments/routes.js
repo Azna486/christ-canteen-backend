@@ -80,17 +80,16 @@ router.post('/orders/:orderId/payment', requireAuth, requireRole('STUDENT'), asy
   });
 });
 
-// POST /orders/:orderId/payment/submitted   {} or { "utr": "412345678901" }
-// The student tapped "I've paid" in our app. The transaction ID is optional;
-// it just helps staff find the payment. This does NOT confirm the order:
-// canteen staff must see the money in their UPI app first.
+// POST /orders/:orderId/payment/submitted   { "utr": "412345678901" }
+// The student paid in their UPI app and gives us the 12-digit transaction ID
+// (UTR). Each ID can be used once. This does NOT confirm the order:
+// canteen staff must find that transaction in their UPI app first.
 async function markSubmitted(req, res) {
   const orderId = v.uuid(req.params.orderId, 'orderId');
-  const raw = String((req.body && req.body.utr) || '').replace(/\s/g, '');
-  if (raw && !/^[0-9]{12}$/.test(raw)) {
-    throw badRequest('The UPI transaction ID is the 12-digit number shown in your UPI app', { utr: 'invalid' });
+  const utr = String((req.body && req.body.utr) || '').replace(/\s/g, '');
+  if (!/^[0-9]{12}$/.test(utr)) {
+    throw badRequest('Enter the 12-digit UPI transaction ID shown in your UPI app after paying', { utr: 'invalid' });
   }
-  const utr = raw || null;
   const order = await ownOrder(orderId, req.user.id);
   // Late payments are still accepted for checking (money may already have left the student's account).
   const lateOk = order.status === 'EXPIRED' && Date.now() - new Date(order.updated_at).getTime() < 2 * 3600 * 1000;
@@ -99,7 +98,7 @@ async function markSubmitted(req, res) {
   }
   try {
     const r = await pool.query(
-      `UPDATE payments SET status = 'SUBMITTED', utr = $2, gateway_payment_id = COALESCE($2, gateway_payment_id), method = 'upi',
+      `UPDATE payments SET status = 'SUBMITTED', utr = $2, gateway_payment_id = $2, method = 'upi',
               submitted_at = now(), failure_reason = NULL, updated_at = now()
         WHERE id = (SELECT id FROM payments WHERE order_id = $1 AND gateway = 'UPI_QR'
                      AND status IN ('CREATED', 'FAILED', 'PENDING') ORDER BY created_at DESC LIMIT 1)
@@ -206,7 +205,13 @@ async function confirm(client, orderId, fromStatus, note) {
     [orderId]
   );
   await addHistory(client, orderId, fromStatus, 'CONFIRMED', null, note);
-  await client.query('SELECT allocate_token($1)', [orderId]); // unique token, only now
+  const t = await client.query('SELECT (allocate_token($1)).token_code AS code', [orderId]); // unique token, only now
+  await client.query(
+    `INSERT INTO notifications (user_id, canteen_id, order_id, type, title, body)
+     SELECT student_id, canteen_id, id, 'ORDER_CONFIRMED', 'Payment confirmed: token ' || $2,
+            'We''ll tell you when it''s ready. Collect any time during opening hours.'
+       FROM orders WHERE id = $1`,
+    [orderId, t.rows[0].code]);
 }
 
 // For a late payment: take the stock directly if every item is still available.

@@ -22,6 +22,11 @@ function errorHandler(err, req, res, next) {
       error: { code: err.code, message: err.publicMessage, fields: err.fields || {} }
     });
   }
+  if (err.type === 'entity.too.large') {
+    return res.status(413).json({
+      error: { code: 'TOO_LARGE', message: 'That is too big (photos: max 2 MB).', fields: {} }
+    });
+  }
   if (err.type === 'entity.parse.failed') {
     return res.status(400).json({
       error: { code: 'VALIDATION_ERROR', message: 'Request body is not valid JSON', fields: {} }

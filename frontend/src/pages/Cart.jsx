@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { api, rupees } from '../api.js';
 import { useCart } from '../cart.jsx';
 import QtyStepper from '../components/QtyStepper.jsx';
@@ -11,7 +11,8 @@ export default function Cart() {
   const { cart, lines, total, setQty, updatePrice, clear } = useCart();
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState('');
+  const location = useLocation();
+  const [notice, setNotice] = useState((location.state && location.state.notice) || '');
 
   // One key per checkout attempt. A retry of the SAME cart reuses it, so the
   // backend never creates a duplicate order. Changing the cart makes a new key.

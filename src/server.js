@@ -14,6 +14,10 @@ app.disable('x-powered-by');
 // rate limits see the student's real IP address, not the proxy's.
 if (process.env.TRUST_PROXY) app.set('trust proxy', Number(process.env.TRUST_PROXY) || process.env.TRUST_PROXY);
 
+// Menu photos (public). Mounted before the no-store header so phones can cache them.
+const images = require('./modules/menu/images');
+app.use('/uploads', (req, res, next) => { res.set('X-Content-Type-Options', 'nosniff'); next(); }, images.serve);
+
 // Security headers on every response.
 app.use((req, res, next) => {
   res.set({
@@ -36,6 +40,8 @@ const bySession = (req) => req.get('authorization') || byIp(req);
 // Login is limited per email + IP: many students share one campus Wi-Fi IP address.
 const byLogin = (req) => `${byIp(req)}|${String((req.body && req.body.email) || '').toLowerCase().slice(0, 254)}`;
 api.post('/auth/login', rateLimit({ windowMs: 60000, max: 10, key: byLogin, message: 'Too many login attempts. Wait a minute and try again.' }));
+api.post('/auth/otp/request', rateLimit({ windowMs: 600000, max: 10, key: byLogin, message: 'Too many code requests. Try again in a few minutes.' }));
+api.post('/auth/otp/verify', rateLimit({ windowMs: 60000, max: 20, key: byLogin, message: 'Too many tries. Wait a minute.' }));
 api.post('/orders', rateLimit({ windowMs: 60000, max: 15, key: bySession, message: 'Too many orders in a short time. Please wait a minute.' }));
 api.post(/^\/orders\/[^/]+\/payment/, rateLimit({ windowMs: 60000, max: 20, key: bySession }));
 api.post(/^\/admin\/canteens\/\d+\/tokens\//, rateLimit({ windowMs: 60000, max: 120, key: bySession }));
@@ -51,10 +57,14 @@ api.get('/health', async (req, res) => {
 api.use('/auth', require('./modules/auth/routes'));
 api.use('/', require('./modules/menu/routes'));
 api.use('/', require('./modules/menu/admin'));
+api.use('/', images.router);
 api.use('/orders', require('./modules/orders/routes'));
 api.use('/', require('./modules/payments/routes'));
 api.use('/', require('./modules/lifecycle/routes'));
 api.use('/', require('./modules/tokens/routes'));
+api.use('/notifications', require('./modules/notifications/routes'));
+api.use('/', require('./modules/admin/team'));
+api.use('/', require('./modules/admin/reports'));
 
 app.use('/api/v1', api);
 
@@ -77,6 +87,14 @@ if (require.main === module) {
       .then((n) => { if (n) console.log(`Expired ${n} unpaid order(s)`); })
       .catch((e) => console.error('Expiry job failed:', e.message));
   }, 30000);
+
+  // Every minute: closing-time reminder, and orders left at the end of the day (see orders/cancel.js).
+  const { closingJob } = require('./modules/orders/cancel');
+  setInterval(() => {
+    closingJob()
+      .then((r) => { if (r.uncollected || r.cancelled || r.reminded) console.log('End-of-day job:', r); })
+      .catch((e) => console.error('End-of-day job failed:', e.message));
+  }, 60000);
 
   // Every hour: remove login sessions that ended more than a day ago.
   setInterval(() => {

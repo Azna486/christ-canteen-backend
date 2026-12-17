@@ -90,7 +90,7 @@ export default function PayPanel({ order, onPaid }) {
       <div className="mt-3 rounded-lg bg-white/70 p-3 text-sm text-stone-800" role="status">
         <p className="font-medium text-blue-900">Payment submitted ✓</p>
         <p className="mt-1">
-          The canteen is checking for your payment{pay.utr ? <> (transaction <span className="font-mono">{pay.utr}</span>)</> : ''}. Your token appears here as soon as they confirm it. Your items stay held until then.
+          Transaction ID <span className="font-mono">{pay.utr}</span>. The canteen is checking it. Your token appears here as soon as they confirm it. Your items stay held until then.
         </p>
       </div>
     );

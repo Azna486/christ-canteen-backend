@@ -30,6 +30,20 @@ function VegDot({ isVeg }) {
   );
 }
 
+// "3 orders being prepared · usually ready in about 10 min" (from real recent orders)
+export function BusyHint({ queue, ahead }) {
+  const n = ahead != null ? ahead : queue.ordersAhead;
+  const parts = [];
+  if (ahead != null) parts.push(n === 0 ? "You're next in line" : `${n} order${n > 1 ? 's' : ''} ahead of you`);
+  else parts.push(n === 0 ? 'No queue right now' : `${n} order${n > 1 ? 's' : ''} being prepared`);
+  if (queue.typicalMinutes) parts.push(`usually ready in about ${queue.typicalMinutes} min`);
+  return (
+    <p className={`mt-2 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium ${n > 5 ? 'bg-amber-100 text-amber-900' : 'bg-green-100 text-green-900'}`}>
+      <span aria-hidden="true">{n > 5 ? '🔥' : '⏱'}</span>{parts.join(' · ')}
+    </p>
+  );
+}
+
 export default function Menu({ canteenId: fixedId, single = false }) {
   const params = useParams();
   const canteenId = fixedId ?? params.canteenId;
@@ -84,6 +98,7 @@ export default function Menu({ canteenId: fixedId, single = false }) {
       <p className="text-sm text-stone-600">
         {canteen.opensAt}–{canteen.closesAt} · {open ? 'Taking orders now' : 'Not taking orders right now'}
       </p>
+      {open && menu.queue && <BusyHint queue={menu.queue} />}
 
       {categories.length === 0 && <Empty text="No items on the menu right now." />}
 
@@ -93,9 +108,10 @@ export default function Menu({ canteenId: fixedId, single = false }) {
           <ul className="mt-2 divide-y divide-stone-200 rounded-xl border border-stone-200 bg-white">
             {cat.items.map((item) => (
               <li key={item.id} className={`flex items-start gap-3 p-4 ${item.stockStatus === 'SOLD_OUT' ? 'opacity-60' : ''}`}>
-                <VegDot isVeg={item.isVeg} />
+                {item.imageUrl && <img src={item.imageUrl} alt="" loading="lazy" className="h-16 w-16 shrink-0 rounded-lg object-cover" />}
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
+                    <VegDot isVeg={item.isVeg} />
                     <h3 className="font-medium">{item.name}</h3>
                     <StockBadge item={item} />
                   </div>

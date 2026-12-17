@@ -5,6 +5,8 @@ const { requireAuth, requireRole } = require('../../lib/auth');
 const { AppError, badRequest, conflict, notFound } = require('../../lib/errors');
 const v = require('../../lib/validate');
 const { RESERVATION_MINUTES, addHistory, loadOrder } = require('./service');
+const { cancelOrder } = require('./cancel');
+const { queueInfo } = require('./queue');
 
 const router = express.Router();
 
@@ -221,11 +223,20 @@ router.get('/', requireAuth, async (req, res) => {
   });
 });
 
+// POST /orders/:orderId/cancel: student cancels before preparation starts
+router.post('/:orderId/cancel', requireAuth, requireRole('STUDENT'), async (req, res) => {
+  const orderId = v.uuid(req.params.orderId, 'orderId');
+  res.json(await cancelOrder({ orderId, user: req.user, by: 'student', ip: req.ip }));
+});
+
 // GET /orders/:orderId (a student can only see their own; others get 404)
 router.get('/:orderId', requireAuth, async (req, res) => {
   const orderId = v.uuid(req.params.orderId, 'orderId');
   const order = await loadOrder(orderId);
   if (!order || order.studentId !== req.user.id) throw notFound('Order not found');
+  if (['CONFIRMED', 'PREPARING'].includes(order.status)) {
+    order.queue = await queueInfo(order.canteen.id, { confirmedBefore: order.confirmedAt, excludeOrderId: order.orderId });
+  }
   res.json(order);
 });
 

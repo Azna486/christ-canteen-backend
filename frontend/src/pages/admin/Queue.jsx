@@ -1,5 +1,8 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ding, setSoundEnabled, soundEnabled, unlock } from './sound.js';
 import { api, rupees } from '../../api.js';
+import { useAuth } from '../../auth.jsx';
+import Refunds from './Refunds.jsx';
 import { Empty, ErrorBox, Loading } from '../../components/Status.jsx';
 import TokenLookup from './TokenLookup.jsx';
 import useMyCanteens, { CanteenPicker, useSelectedCanteen } from './useMyCanteens.jsx';
@@ -10,7 +13,8 @@ const TABS = [
   ['new', 'New'],
   ['preparing', 'Preparing'],
   ['ready', 'Ready'],
-  ['done', 'Done today']
+  ['done', 'Done today'],
+  ['refunds', 'Refunds']
 ];
 
 const fmtTime = (iso) => new Date(iso).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
@@ -27,20 +31,45 @@ function Btn({ children, tone = 'primary', ...rest }) {
 
 export default function Queue() {
   const canteens = useMyCanteens();
+  const { hasRole } = useAuth();
+  const isAdmin = hasRole('CANTEEN_ADMIN', 'SUPER_ADMIN');
   const [canteenId, setCanteenId] = useSelectedCanteen(canteens);
   const [tab, setTab] = useState('new');
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
   const [busyId, setBusyId] = useState(null);
   const [flash, setFlash] = useState('');
+  const [sound, setSound] = useState(soundEnabled);
+  const prev = useRef(null);
 
 
   const load = useCallback(() => {
     if (!canteenId) return;
-    api(`/admin/canteens/${canteenId}/orders?view=${tab}`)
-      .then((d) => { setData(d); setError(null); })
+    api(`/admin/canteens/${canteenId}/orders?view=${tab === 'refunds' ? 'new' : tab}`)
+      .then((d) => {
+        // Ding when a new payment to check or a new paid order arrives.
+        const c = d.counts;
+        if (prev.current && (c.verify > prev.current.verify || c.new > prev.current.new)) ding();
+        prev.current = c;
+        setData(d); setError(null);
+      })
       .catch(setError);
   }, [canteenId, tab]);
+
+  useEffect(() => { prev.current = null; }, [canteenId]);
+
+  // Browsers only allow sound after the first click/tap on the page.
+  useEffect(() => {
+    const f = () => { if (soundEnabled()) unlock(); };
+    window.addEventListener('pointerdown', f);
+    return () => window.removeEventListener('pointerdown', f);
+  }, []);
+
+  // Show waiting work in the browser tab title, e.g. "(3) Canteen Portal".
+  useEffect(() => {
+    const n = data ? data.counts.verify + data.counts.new : 0;
+    document.title = (n ? `(${n}) ` : '') + 'Canteen Portal · CHRIST Canteen';
+  }, [data]);
 
   useEffect(() => {
     setData(null);
@@ -78,6 +107,14 @@ export default function Queue() {
       approve ? `Payment verified. Order confirmed for ${o.studentName}` : 'Payment rejected');
   };
 
+  const cancelOrder = (o) => {
+    const reason = window.prompt(`Cancel ${o.tokenCode}? Tell the student why (they'll get a refund):`, 'Sorry, this item ran out');
+    if (!reason) return;
+    act(o.orderId,
+      () => api(`/admin/orders/${o.orderId}/cancel`, { method: 'POST', body: { reason } }),
+      `${o.tokenCode} cancelled. Refund added to the Refunds tab`);
+  };
+
   const collect = (o) => act(o.orderId,
     () => api(`/admin/canteens/${canteenId}/tokens/collect`, { method: 'POST', body: { orderId: o.orderId } }),
     `${o.tokenCode} handed over`);
@@ -92,7 +129,16 @@ export default function Queue() {
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-xl font-semibold">{current ? current.name : ''} · Orders</h1>
-        <CanteenPicker canteens={canteens} value={canteenId} onChange={setCanteenId} />
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => { const on = !sound; setSoundEnabled(on); setSound(on); if (on) setTimeout(ding, 50); }}
+            className={`rounded-lg border px-3 py-2 text-sm ${sound ? 'border-green-700 bg-green-50 text-green-800' : 'border-stone-300 bg-white text-stone-600'}`}
+            aria-pressed={sound}
+          >
+            {sound ? '🔔 Sound on' : '🔕 Sound off'}
+          </button>
+          <CanteenPicker canteens={canteens} value={canteenId} onChange={setCanteenId} />
+        </div>
       </div>
 
       {canteenId && <TokenLookup canteenId={canteenId} onDone={load} />}
@@ -118,7 +164,9 @@ export default function Queue() {
 
       {flash && <p className="mt-3 rounded-lg bg-stone-100 px-3 py-2 text-sm" role="status">{flash}</p>}
 
-      <div className="mt-4">
+      {tab === 'refunds' && <Refunds canteenId={canteenId} isAdmin={isAdmin} onChange={load} />}
+
+      <div className={`mt-4 ${tab === 'refunds' ? 'hidden' : ''}`}>
         <ErrorBox error={error} onRetry={load} />
         {!data && !error && <Loading />}
         {data && data.data.length === 0 && <Empty text={tab === 'verify' ? 'No payments waiting to be checked.' : 'No orders here.'} />}
@@ -140,12 +188,9 @@ export default function Queue() {
 
                 {tab === 'verify' && o.payment && (
                   <div className="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
-                    <p>In your UPI app, find a payment of exactly <span className="font-semibold">{rupees(o.totalPaise)}</span>{o.payment.submittedAt ? ` around ${fmtTime(o.payment.submittedAt)}` : ''}:</p>
-                    <ul className="mt-1 space-y-0.5">
-                      <li>Note: <span className="font-mono font-semibold">{o.payment.reference}</span></li>
-                      {o.payment.utr && <li>Transaction ID: <span className="font-mono font-semibold">{fmtUtr(o.payment.utr)}</span></li>}
-                    </ul>
-                    <p className="mt-1 text-xs">Match each payment to only one order.</p>
+                    <p>In your UPI app, find this transaction:</p>
+                    <p className="mt-1 font-mono text-lg font-semibold tracking-wider">{fmtUtr(o.payment.utr)}</p>
+                    <p className="mt-1">Amount must be exactly <span className="font-semibold">{rupees(o.totalPaise)}</span>{o.payment.submittedAt ? ` · paid around ${fmtTime(o.payment.submittedAt)}` : ''} · note {o.payment.reference}</p>
                   </div>
                 )}
 
@@ -163,6 +208,9 @@ export default function Queue() {
                     </>
                   )}
                   {o.status === 'PREPARING' && <Btn disabled={busyId === o.orderId} onClick={() => setStatus(o, 'READY')}>Mark ready</Btn>}
+                  {isAdmin && ['CONFIRMED', 'PREPARING'].includes(o.status) && tab !== 'verify' && (
+                    <button disabled={busyId === o.orderId} onClick={() => cancelOrder(o)} className="ml-auto text-sm text-red-700 hover:underline disabled:opacity-50">Cancel</button>
+                  )}
                   {o.status === 'READY' && <Btn tone="green" disabled={busyId === o.orderId} onClick={() => collect(o)}>Hand over</Btn>}
                   {tab === 'done' && <span className="text-sm text-stone-600">{o.status.toLowerCase()} at {fmtTime(o.updatedAt)}</span>}
                 </div>

@@ -124,7 +124,7 @@ test('another student cannot see this order', async () => {
   assert.equal(r.status, 404);
 });
 
-test('UPI payment: student taps "I\'ve paid", staff confirm, token issued', async (t) => {
+test('UPI payment: student enters transaction ID, staff confirm, token issued', async (t) => {
   const start = await call('POST', `/orders/${s.order.orderId}/payment`, { token: s.buyer });
   assert.equal(start.status, 200, JSON.stringify(start.data));
   if (start.data.gateway !== 'UPI_QR') {
@@ -137,7 +137,10 @@ test('UPI payment: student taps "I\'ve paid", staff confirm, token issued', asyn
   const before = await call('GET', `/orders/${s.order.orderId}`, { token: s.buyer });
   assert.equal(before.data.token, null, 'no token before payment is verified');
 
-  const sub = await call('POST', `/orders/${s.order.orderId}/payment/submitted`, { token: s.buyer, body: {} });
+  const noId = await call('POST', `/orders/${s.order.orderId}/payment/submitted`, { token: s.buyer, body: {} });
+  assert.equal(noId.status, 400, 'transaction ID is required');
+  const utr = String(Date.now()).slice(-12).padStart(12, '4');
+  const sub = await call('POST', `/orders/${s.order.orderId}/payment/submitted`, { token: s.buyer, body: { utr } });
   assert.equal(sub.status, 200);
 
   const q = await call('GET', `/admin/canteens/${CANTEEN}/orders?view=verify`, { token: s.staff });

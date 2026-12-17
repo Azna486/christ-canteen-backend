@@ -53,7 +53,8 @@ Two apps use this API: the **Student app** (`/`) and the **Canteen Portal** (`/c
 | ✅ | POST | /auth/login | Dev/test only | Test login with a seed email (switched off when NODE_ENV=production) |
 | ✅ | POST | /auth/logout | Logged in | Log out (ends the session) |
 | ✅ | GET | /auth/me | Logged in | My profile, roles and canteens |
-| ⏳ | POST | /auth/otp/request, /auth/otp/verify | Anyone | Email + OTP login (table `email_otps` ready) |
+| ✅ | POST | /auth/otp/request | Anyone | `{ email }` CHRIST email only → 6-digit code sent (10 min, 30 s cooldown, 3 per 10 min) |
+| ✅ | POST | /auth/otp/verify | Anyone | `{ email, code }` → `{ token, user }`; creates a student account on first login; 5 wrong tries locks the code (`OTP_INVALID`, `OTP_TOO_MANY_ATTEMPTS`) |
 | ⏳ | GET | /auth/sso/start | Anyone | University SSO, if IT gives access |
 
 ### Canteens & menu (students)
@@ -68,13 +69,13 @@ Two apps use this API: the **Student app** (`/`) and the **Canteen Portal** (`/c
 | ✅ | POST | /orders | Student | Place an order (needs `Idempotency-Key` header); holds stock 5 minutes |
 | ✅ | GET | /orders?status=active\|history | Student | My active / past orders |
 | ✅ | GET | /orders/{orderId} | Student (own) | Order, items, payment, token, status history |
-| ⏳ | POST | /orders/{orderId}/cancel | Student (own) | Cancel before preparation (rules agreed, not built) |
+| ✅ | POST | /orders/{orderId}/cancel | Student (own) | Cancel while PENDING_PAYMENT (not under review) or CONFIRMED; paid → refund `APPROVED` (`CANNOT_CANCEL`, `PAYMENT_UNDER_REVIEW`) |
 
 ### Payments
 | | Method | Path | Who | Purpose |
 |---|---|---|---|---|
 | ✅ | POST | /orders/{orderId}/payment | Student (own) | Start payment. With `UPI_QR` returns the UPI link + QR details |
-| ✅ | POST | /orders/{orderId}/payment/submitted | Student (own) | "I've paid" (UPI). Transaction ID optional |
+| ✅ | POST | /orders/{orderId}/payment/submitted | Student (own) | `{ utr }` UPI: the 12-digit transaction ID is required and can be used only once |
 | ✅ | GET | /orders/{orderId}/payment-status | Student (own) | Poll payment and order status |
 | ✅ | POST | /payments/webhook | Gateway only | Razorpay-format signed webhook (used with `RAZORPAY` / `FAKE`) |
 | ✅ | POST | /dev/fake-gateway/pay | Student, dev only | Test gateway: simulate success or failure |
@@ -87,6 +88,9 @@ Two apps use this API: the **Student app** (`/`) and the **Canteen Portal** (`/c
 | ✅ | PATCH | /admin/orders/{orderId}/status | Canteen admin/staff | CONFIRMED → PREPARING → READY |
 | ✅ | POST | /admin/canteens/{canteenId}/tokens/validate | Canteen admin/staff | Check a token ("42", "SOU-0042") or QR value |
 | ✅ | POST | /admin/canteens/{canteenId}/tokens/collect | Canteen admin/staff | Hand over: works exactly once |
+| ✅ | POST | /admin/orders/{orderId}/cancel | Canteen admin | `{ reason }` cancel a CONFIRMED/PREPARING order; refund created; student notified |
+| ✅ | GET | /admin/canteens/{canteenId}/refunds?status=open\|done | Canteen admin/staff | Refunds to send / sent |
+| ✅ | POST | /admin/refunds/{refundId}/complete | Canteen admin | Mark a refund as sent back (UPI) |
 
 ### Canteen Portal: menu, stock, settings
 | | Method | Path | Who | Purpose |
@@ -97,10 +101,27 @@ Two apps use this API: the **Student app** (`/`) and the **Canteen Portal** (`/c
 | ✅ | PATCH | /admin/canteens/{canteenId}/menu-items/{itemId} | Canteen admin | Edit, publish/hide (`status`), archive |
 | ✅ | PATCH | /admin/canteens/{canteenId}/inventory/{itemId} | Canteen admin/staff | Plates left, available/sold out, pause |
 | ✅ | PATCH | /admin/canteens/{canteenId}/settings | Canteen admin | Opening hours, pause all orders, UPI ID |
-| ⏳ | POST | /admin/canteens/{canteenId}/images | Canteen admin | Image upload (V1: `imageUrl` link field only) |
+| ✅ | PUT | /admin/canteens/{canteenId}/menu-items/{itemId}/image | Canteen admin | Upload photo (raw JPEG/PNG/WebP body, max 2 MB; browser shrinks to 800px). Served at `/uploads/menu/…` |
+| ✅ | DELETE | /admin/canteens/{canteenId}/menu-items/{itemId}/image | Canteen admin | Remove photo |
+
+### Canteen Portal: team and reports (admins)
+| | Method | Path | Who | Purpose |
+|---|---|---|---|---|
+| ✅ | GET | /admin/canteens/{canteenId}/team | Canteen admin | Team members with role and last login |
+| ✅ | POST | /admin/canteens/{canteenId}/team | Canteen admin (staff) / Super Admin (admins) | `{ email, fullName, role }` add someone; they log in with an email code |
+| ✅ | DELETE | /admin/canteens/{canteenId}/team/{userId} | Canteen admin / Super Admin | Remove from team and log them out |
+| ✅ | GET | /admin/canteens/{canteenId}/reports?from=&to= | Canteen admin | Summary, by day, best sellers, busiest hours (verified payments only) |
+| ✅ | GET | /admin/canteens/{canteenId}/reports/orders.csv?from=&to= | Canteen admin | Paid orders as CSV |
+
+### Notifications (students)
+| | Method | Path | Who | Purpose |
+|---|---|---|---|---|
+| ✅ | GET | /notifications | Logged in | Latest 30 + unread count |
+| ✅ | GET | /notifications/unread-count | Logged in | For the bell badge |
+| ✅ | POST | /notifications/read | Logged in | `{ all: true }` or `{ ids: [...] }` |
 
 ### Later (not in Version 1)
-⏳ Refund flow screens, Super Admin account management, reports and dashboards, notifications list, favourites, feedback.
+⏳ Favourites, feedback, announcements, other canteens.
 
 Super Admin can use every Canteen Portal endpoint for any canteen.
 
@@ -108,6 +129,8 @@ Super Admin can use every Canteen Portal endpoint for any canteen.
 | Endpoint | Limit |
 |---|---|
 | POST /auth/login | 10 per minute per email + IP |
+| POST /auth/otp/request | 10 per 10 minutes per email + IP (plus 30 s cooldown and 3 codes per 10 min per email) |
+| POST /auth/otp/verify | 20 per minute per email + IP (plus 5 wrong tries per code) |
 | POST /orders | 15 per minute per login |
 | POST /orders/{id}/payment… | 20 per minute per login |
 | Token validate/collect | 120 per minute per login |
@@ -293,7 +316,7 @@ No gateway fees: the student pays South Canteen's UPI ID directly. The order is 
 ```
 Frontend shows the QR of `link` (and an "Open UPI app" button on phones).
 
-After paying, `POST /orders/{orderId}/payment/submitted` with `{}` or `{ "utr": "412345678901" }`.
+After paying, `POST /orders/{orderId}/payment/submitted` with `{ "utr": "412345678901" }` (required, 12 digits, each used once).
 Order stays `PENDING_PAYMENT` with payment `SUBMITTED`; its stock stays held until staff decide.
 
 Staff: `POST /admin/payments/{paymentId}/verify` with `{ "approve": true }` → order `CONFIRMED`, token issued.
@@ -467,7 +490,9 @@ Collection works exactly once, even if two staff press the button at the same mo
 | CONFIRMED | CANCELLED | Student request or Canteen Admin; refund approved by Canteen Admin |
 | PREPARING | READY | Canteen Admin/Staff |
 | READY | COLLECTED | Canteen Admin/Staff (token validation) |
-| READY | UNCOLLECTED | System after closing time, or when the category's holding time runs out. Reminder sent before closing. No automatic refund. |
+| READY / PREPARING | UNCOLLECTED | System after closing time (or READY past the category's holding time). Reminder 30 min before closing. No automatic refund. |
+| CONFIRMED | CANCELLED | System at closing if never started → refund |
+| PREPARING | CANCELLED | Canteen admin with a reason → refund |
 
 COLLECTED, CANCELLED, EXPIRED and UNCOLLECTED are final; no further changes are allowed.
 Every change is saved in the order's status history with who made it and when.
@@ -493,3 +518,6 @@ Every change is saved in the order's status history with who made it and when.
 - 9 Dec 2026: v1 draft created (rules, endpoint list, student flow, canteen flow, webhook, status rules).
 - 14 Dec 2026: v1.1 updated from Research: email OTP login endpoints, per-item limit (default 5), canteen hours editable by admin, cancellation and refund rules, uncollected-order rule, refund disputes to Super Admin.
 - 17 Dec 2026: v1.2. Updated to match the built system: UPI QR payments with staff verification, Canteen Portal endpoints (queue views, verify, menu/stock/settings), rate limits, South Canteen only. Planned items marked ⏳.
+- 17 Dec 2026: v1.3. Email OTP login, student and admin cancellation, refunds, end-of-day rules built.
+- 17 Dec 2026: v1.4. Team management, reports + CSV, notifications, menu photos, busy-time (`queue` in menu and order responses: `ordersAhead`, `typicalMinutes`), token QR scanning.
+- 17 Dec 2026: v1.4.1. UPI transaction ID (UTR) is required again when submitting a payment.

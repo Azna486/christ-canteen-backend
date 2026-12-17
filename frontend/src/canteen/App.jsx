@@ -4,6 +4,8 @@ import Login from '../pages/Login.jsx';
 import Queue from '../pages/admin/Queue.jsx';
 import MenuAdmin from '../pages/admin/MenuAdmin.jsx';
 import PortalLayout from './PortalLayout.jsx';
+import Reports from '../pages/admin/Reports.jsx';
+import Team from '../pages/admin/Team.jsx';
 
 const STAFF = ['CANTEEN_ADMIN', 'CANTEEN_STAFF', 'SUPER_ADMIN'];
 
@@ -30,6 +32,11 @@ function RequireStaff({ children }) {
   return children;
 }
 
+function AdminOnly({ children }) {
+  const { hasRole } = useAuth();
+  return hasRole('CANTEEN_ADMIN', 'SUPER_ADMIN') ? children : <Navigate to="/" replace />;
+}
+
 export default function App() {
   return (
     <Routes>
@@ -47,6 +54,8 @@ export default function App() {
       <Route element={<RequireStaff><PortalLayout /></RequireStaff>}>
         <Route path="/" element={<Queue />} />
         <Route path="/menu" element={<MenuAdmin />} />
+        <Route path="/reports" element={<AdminOnly><Reports /></AdminOnly>} />
+        <Route path="/team" element={<AdminOnly><Team /></AdminOnly>} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

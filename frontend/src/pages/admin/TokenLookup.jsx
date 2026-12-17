@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
+import QrScanner from './QrScanner.jsx';
 import { api } from '../../api.js';
 
 const REASONS = {
@@ -13,19 +14,30 @@ export default function TokenLookup({ canteenId, onDone }) {
   const [result, setResult] = useState(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [scanning, setScanning] = useState(false);
 
-  async function lookup(e) {
-    e.preventDefault();
-    if (!code.trim()) return;
+  async function check(body) {
     setBusy(true); setError(''); setResult(null);
     try {
-      setResult(await api(`/admin/canteens/${canteenId}/tokens/validate`, { method: 'POST', body: { tokenCode: code } }));
+      setResult(await api(`/admin/canteens/${canteenId}/tokens/validate`, { method: 'POST', body }));
     } catch (err) {
       setError(err.message);
     } finally {
       setBusy(false);
     }
   }
+
+  function lookup(e) {
+    e.preventDefault();
+    if (code.trim()) check({ tokenCode: code });
+  }
+
+  const onScan = useCallback((text) => {
+    setScanning(false);
+    if (/^[0-9a-f]{32}$/.test(text)) check({ qrValue: text });
+    else setError("That QR code isn't a canteen token.");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [canteenId]);
 
   async function handOver() {
     setBusy(true); setError('');
@@ -53,12 +65,14 @@ export default function TokenLookup({ canteenId, onDone }) {
           id="tok"
           value={code}
           onChange={(e) => setCode(e.target.value)}
-          placeholder="Student's token, e.g. 42"
+          placeholder="Token, e.g. 42"
           autoComplete="off"
-          className="min-w-0 flex-1 rounded-lg border border-stone-300 bg-white px-3 py-2 font-mono uppercase focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/30"
+          className="min-w-0 flex-1 rounded-lg border border-stone-300 bg-white px-3 py-2 font-mono uppercase placeholder:normal-case focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/30"
         />
         <button disabled={busy} className="rounded-lg bg-blue-900 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800 disabled:opacity-60">Check</button>
+        <button type="button" onClick={() => setScanning(true)} className="rounded-lg border border-blue-900 bg-white px-3 py-2 text-sm font-medium text-blue-900 hover:bg-blue-100">📷 Scan</button>
       </form>
+      {scanning && <QrScanner onResult={onScan} onClose={() => setScanning(false)} />}
       {error && <p className="mt-2 text-sm text-red-700" role="alert">{error}</p>}
       {result && (
         <div className="mt-3 rounded-lg bg-white p-3 text-sm">

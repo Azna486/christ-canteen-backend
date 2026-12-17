@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { api, rupees } from '../../api.js';
+import { api, rupees, shrinkImage, uploadImage } from '../../api.js';
 import { useAuth } from '../../auth.jsx';
 import { Empty, ErrorBox, Loading } from '../../components/Status.jsx';
 import ItemForm from './ItemForm.jsx';
@@ -55,9 +55,9 @@ function Settings({ canteen, onSaved }) {
           label={f.acceptingOrders ? 'Taking orders' : 'Orders paused'} />
         <form className="flex flex-wrap items-center gap-2 text-sm" onSubmit={(e) => { e.preventDefault(); save({ opensAt: f.opensAt, closesAt: f.closesAt, upiId: f.upiId || null, upiPayeeName: f.upiPayeeName || null }); }}>
           <label htmlFor="s-open">Open</label>
-          <input id="s-open" type="time" value={f.opensAt} onChange={(e) => setF({ ...f, opensAt: e.target.value })} className="rounded-md border border-stone-300 px-2 py-1" />
+          <input id="s-open" type="time" aria-label="Opening time" value={f.opensAt} onChange={(e) => setF({ ...f, opensAt: e.target.value })} className="rounded-md border border-stone-300 px-2 py-1" />
           <label htmlFor="s-close">to</label>
-          <input id="s-close" type="time" value={f.closesAt} onChange={(e) => setF({ ...f, closesAt: e.target.value })} className="rounded-md border border-stone-300 px-2 py-1" />
+          <input id="s-close" type="time" aria-label="Closing time" value={f.closesAt} onChange={(e) => setF({ ...f, closesAt: e.target.value })} className="rounded-md border border-stone-300 px-2 py-1" />
           <label htmlFor="s-upi" className="ml-2">UPI ID</label>
           <input id="s-upi" value={f.upiId || ''} onChange={(e) => setF({ ...f, upiId: e.target.value })} placeholder="name@bank" className="w-48 rounded-md border border-stone-300 px-2 py-1 font-mono" />
           <button className="rounded-md bg-blue-900 px-3 py-1 font-medium text-white">Save</button>
@@ -90,6 +90,28 @@ export default function MenuAdmin() {
     setBusyId(item.id); setFlash('');
     try {
       await api(`/admin/canteens/${canteenId}/inventory/${item.id}`, { method: 'PATCH', body: patch });
+      load();
+    } catch (e) { setFlash(`${item.name}: ${e.message}`); }
+    finally { setBusyId(null); }
+  }
+
+  async function setPhoto(item, file) {
+    if (!file) return;
+    setBusyId(item.id); setFlash('');
+    try {
+      const blob = await shrinkImage(file);
+      await uploadImage(`/admin/canteens/${canteenId}/menu-items/${item.id}/image`, blob);
+      setFlash(`Photo added to ${item.name}`);
+      load();
+    } catch (e) { setFlash(`${item.name}: ${e.message}`); }
+    finally { setBusyId(null); }
+  }
+
+  async function removePhoto(item) {
+    if (!window.confirm(`Remove the photo of ${item.name}?`)) return;
+    setBusyId(item.id);
+    try {
+      await api(`/admin/canteens/${canteenId}/menu-items/${item.id}/image`, { method: 'DELETE' });
       load();
     } catch (e) { setFlash(`${item.name}: ${e.message}`); }
     finally { setBusyId(null); }
@@ -147,6 +169,16 @@ export default function MenuAdmin() {
                 const out = !i.inventory.isAvailable || i.inventory.isPaused || (i.stockMode === 'QUANTITY' && left <= 0);
                 return (
                   <li key={i.id} className="flex flex-col gap-3 p-4 lg:flex-row lg:items-center">
+                    <div className="flex min-w-0 flex-1 items-center gap-3">
+                    {isAdmin ? (
+                      <label className="group relative h-14 w-14 shrink-0 cursor-pointer overflow-hidden rounded-lg border border-dashed border-stone-300 bg-stone-50 text-center text-[10px] leading-tight text-stone-500 hover:border-blue-400" title={i.imageUrl ? 'Change photo' : 'Add photo'}>
+                        {i.imageUrl
+                          ? <img src={i.imageUrl} alt="" className="h-full w-full object-cover" />
+                          : <span className="flex h-full items-center justify-center p-1">+ Photo</span>}
+                        <input type="file" accept="image/*" className="sr-only" aria-label={`Photo for ${i.name}`}
+                          disabled={busyId === i.id} onChange={(e) => { setPhoto(i, e.target.files[0]); e.target.value = ''; }} />
+                      </label>
+                    ) : i.imageUrl && <img src={i.imageUrl} alt="" className="h-14 w-14 shrink-0 rounded-lg object-cover" />}
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-medium">{i.name}</span>
@@ -159,6 +191,10 @@ export default function MenuAdmin() {
                       {i.stockMode === 'QUANTITY' && i.inventory.qtyReserved > 0 && (
                         <p className="mt-0.5 text-xs text-stone-500">{i.inventory.qtyReserved} held for students paying now</p>
                       )}
+                      {isAdmin && i.imageUrl && (
+                        <button onClick={() => removePhoto(i)} className="mt-0.5 text-xs text-stone-500 hover:text-red-700 hover:underline">Remove photo</button>
+                      )}
+                    </div>
                     </div>
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                       {i.stockMode === 'QUANTITY'

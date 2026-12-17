@@ -41,6 +41,13 @@ router.post('/login', async (req, res) => {
   res.json({ token, expiresInHours: SESSION_HOURS, user });
 });
 
+// Email + OTP login (the real login method for students)
+const otp = require('./otp');
+router.use('/', otp.router);
+router.post('/otp/verify', async (req, res) => {
+  res.json(await otp.verify(req, startSession, userForToken));
+});
+
 // POST /auth/logout
 router.post('/logout', requireAuth, async (req, res) => {
   await pool.query('UPDATE sessions SET revoked_at = now() WHERE token_hash = $1', [req.sessionTokenHash]);

@@ -1,5 +1,8 @@
 require('dotenv').config();
-const { Pool } = require('pg');
+const { Pool, types } = require('pg');
+
+// Return DATE columns as plain 'YYYY-MM-DD' text (no time-zone shifting).
+types.setTypeParser(1082, (v) => v);
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 

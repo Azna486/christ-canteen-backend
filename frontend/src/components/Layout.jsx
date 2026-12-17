@@ -1,8 +1,10 @@
 import { Link, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth.jsx';
+import { useCart } from '../cart.jsx';
 
 export default function Layout() {
-  const { user, logout } = useAuth();
+  const { user, logout, hasRole } = useAuth();
+  const { count } = useCart();
   const navigate = useNavigate();
 
   async function onLogout() {
@@ -18,7 +20,15 @@ export default function Layout() {
             CHRIST Canteen
           </Link>
           <div className="flex items-center gap-3 text-sm">
-            <span className="hidden text-stone-600 sm:inline">{user.fullName}</span>
+            {hasRole('STUDENT') && (
+              <>
+                <Link to="/orders" className="text-stone-700 hover:text-blue-900">My orders</Link>
+                <Link to="/cart" className="text-stone-700 hover:text-blue-900">
+                  Cart{count > 0 && <span className="ml-1 rounded-full bg-blue-900 px-1.5 text-xs font-semibold text-white">{count}</span>}
+                </Link>
+              </>
+            )}
+            <span className="hidden text-stone-600 md:inline">{user.fullName}</span>
             <button
               onClick={onLogout}
               className="rounded-md border border-stone-300 px-3 py-1.5 hover:bg-stone-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"

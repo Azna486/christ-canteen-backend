@@ -18,6 +18,7 @@ api.get('/health', async (req, res) => {
 // Modules
 api.use('/auth', require('./modules/auth/routes'));
 api.use('/', require('./modules/menu/routes'));
+api.use('/orders', require('./modules/orders/routes'));
 
 app.use('/api/v1', api);
 
@@ -32,6 +33,14 @@ app.use(errorHandler);
 if (require.main === module) {
   const port = process.env.PORT || 4000;
   app.listen(port, () => console.log(`Backend running on http://localhost:${port}`));
+
+  // Every 30 seconds: expire unpaid orders whose 5-minute window ended and release their stock.
+  const { expireStaleOrders } = require('./modules/orders/service');
+  setInterval(() => {
+    expireStaleOrders()
+      .then((n) => { if (n) console.log(`Expired ${n} unpaid order(s)`); })
+      .catch((e) => console.error('Expiry job failed:', e.message));
+  }, 30000);
 }
 
 module.exports = app;

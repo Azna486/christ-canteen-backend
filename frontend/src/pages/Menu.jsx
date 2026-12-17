@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { useCart } from '../cart.jsx';
+import QtyStepper from '../components/QtyStepper.jsx';
 import { api, rupees } from '../api.js';
 import { Empty, ErrorBox, Loading } from '../components/Status.jsx';
 
@@ -32,6 +34,7 @@ export default function Menu() {
   const { canteenId } = useParams();
   const [menu, setMenu] = useState(null);
   const [error, setError] = useState(null);
+  const { cart, count, total, add, setQty } = useCart();
 
   const load = useCallback(() => {
     api(`/canteens/${canteenId}/menu`)
@@ -50,6 +53,28 @@ export default function Menu() {
 
   const { canteen, categories } = menu;
   const open = canteen.isOpenNow && canteen.acceptingOrders;
+  const cartHere = cart.canteenId === canteen.id && count > 0;
+
+  // The most a student may add: the item's limit, and what's left in stock.
+  const maxFor = (item) => Math.min(item.maxPerOrder, item.quantityLeft ?? item.maxPerOrder);
+
+  function AddControl({ item }) {
+    const inCart = cart.canteenId === canteen.id ? cart.items[item.id] : null;
+    if (inCart) {
+      return <QtyStepper value={inCart.quantity} max={maxFor(item)} label={item.name} onChange={(q) => setQty(item.id, q)} />;
+    }
+    const disabled = !open || item.stockStatus === 'SOLD_OUT';
+    return (
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={() => add(canteen, item)}
+        className="rounded-lg border border-blue-900 px-4 py-1.5 text-sm font-medium text-blue-900 hover:bg-blue-50 disabled:border-stone-300 disabled:text-stone-400 disabled:hover:bg-transparent"
+      >
+        Add
+      </button>
+    );
+  }
 
   return (
     <div>
@@ -75,12 +100,27 @@ export default function Menu() {
                   </div>
                   {item.description && <p className="mt-0.5 text-sm text-stone-600">{item.description}</p>}
                 </div>
-                <p className="font-medium tabular-nums">{rupees(item.pricePaise)}</p>
+                <div className="flex flex-col items-end gap-2">
+                  <p className="font-medium tabular-nums">{rupees(item.pricePaise)}</p>
+                  <AddControl item={item} />
+                </div>
               </li>
             ))}
           </ul>
         </section>
       ))}
+
+      {cartHere && (
+        <div className="sticky bottom-4 mt-8">
+          <Link
+            to="/cart"
+            className="flex items-center justify-between rounded-xl bg-blue-900 px-5 py-3.5 text-white shadow-lg hover:bg-blue-800"
+          >
+            <span className="text-sm">{count} item{count > 1 ? 's' : ''} · <span className="font-semibold tabular-nums">{rupees(total)}</span></span>
+            <span className="font-medium">View cart →</span>
+          </Link>
+        </div>
+      )}
     </div>
   );
 }

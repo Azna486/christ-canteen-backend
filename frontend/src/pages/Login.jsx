@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth.jsx';
+import { BrandLogos } from '../components/BrandBar.jsx';
 
 // Test accounts from the seed data: shown only while developing (npm run dev).
 const DEV = import.meta.env ? import.meta.env.DEV : true;
@@ -56,10 +57,11 @@ export default function Login({
   const primary = 'w-full rounded-lg bg-blue-900 px-4 py-2.5 font-medium text-white hover:bg-blue-800 disabled:opacity-60';
 
   return (
-    <div className="flex min-h-screen items-center justify-center px-4">
+    <div className="flex min-h-screen items-center justify-center px-4 py-10">
       <div className="w-full max-w-sm">
-        <h1 className="text-2xl font-semibold tracking-tight text-blue-900">{title}</h1>
-        <p className="mt-1 text-sm text-stone-600">{subtitle}</p>
+        <BrandLogos />
+        <h1 className="mt-8 text-center text-2xl font-semibold tracking-tight text-blue-900">{title}</h1>
+        <p className="mt-1 text-center text-sm text-stone-600">{subtitle}</p>
 
         {step === 'email' ? (
           <form className="mt-8 space-y-3" onSubmit={(e) => { e.preventDefault(); sendCode(); }}>

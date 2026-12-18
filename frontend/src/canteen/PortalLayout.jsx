@@ -1,5 +1,6 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth.jsx';
+import BrandBar from '../components/BrandBar.jsx';
 
 export default function PortalLayout() {
   const { user, logout, hasRole } = useAuth();
@@ -13,6 +14,7 @@ export default function PortalLayout() {
 
   return (
     <div className="min-h-screen">
+      <BrandBar wide />
       <header className="sticky top-0 z-10 bg-blue-950 text-white">
         <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-2.5 md:flex-row md:items-center md:justify-between md:py-3">
           <div className="flex items-center justify-between gap-4 md:justify-start">

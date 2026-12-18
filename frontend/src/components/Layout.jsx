@@ -3,6 +3,7 @@ import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import { useCart } from '../cart.jsx';
+import BrandBar from './BrandBar.jsx';
 
 export default function Layout() {
   const { user, logout, hasRole } = useAuth();
@@ -29,6 +30,7 @@ export default function Layout() {
 
   return (
     <div className="min-h-screen">
+      <BrandBar />
       <header className="sticky top-0 z-10 border-b border-stone-200 bg-white/90 backdrop-blur">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-4 py-3">
           <Link to="/" className="whitespace-nowrap text-base font-semibold tracking-tight text-blue-900 sm:text-lg">

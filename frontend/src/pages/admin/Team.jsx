@@ -47,7 +47,7 @@ export default function Team() {
   }
 
   if (!canteens) return <Loading />;
-  const input = 'rounded-lg border border-stone-300 bg-white px-3 py-2 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/30';
+  const input = 'rounded-lg border border-stone-300 bg-white px-3 py-2 focus:border-sky focus:outline-none focus:ring-2 focus:ring-sky/25';
 
   return (
     <div>
@@ -55,11 +55,11 @@ export default function Team() {
         <h1 className="text-xl font-semibold">Team</h1>
         <CanteenPicker canteens={canteens} value={canteenId} onChange={setCanteenId} />
       </div>
-      <p className="mt-1 text-sm text-stone-600">
+      <p className="mt-1 text-sm text-muted">
         Staff can handle orders, payments and stock. Admins can also change the menu, prices, hours, refunds and the team.
       </p>
 
-      <form onSubmit={add} className="mt-4 flex flex-wrap items-end gap-2 rounded-xl border border-stone-200 bg-white p-4">
+      <form onSubmit={add} className="mt-4 flex flex-wrap items-end gap-2 rounded-xl border border-line bg-white p-4">
         <div className="min-w-40 flex-1">
           <label htmlFor="t-name" className="block text-sm font-medium">Name</label>
           <input id="t-name" value={f.fullName} onChange={(e) => setF({ ...f, fullName: e.target.value })} maxLength={80} className={`${input} w-full`} placeholder="Ravi Kumar" />
@@ -75,7 +75,7 @@ export default function Team() {
             {isSuper && <option value="CANTEEN_ADMIN">Admin</option>}
           </select>
         </div>
-        <button disabled={busy} className="rounded-lg bg-blue-900 px-4 py-2 font-medium text-white hover:bg-blue-800 disabled:opacity-60">{busy ? 'Adding…' : 'Add to team'}</button>
+        <button disabled={busy} className="rounded-lg bg-navy px-4 py-2 font-medium text-white hover:bg-navy-dark disabled:opacity-60">{busy ? 'Adding…' : 'Add to team'}</button>
       </form>
       {msg && <p className="mt-3 rounded-lg bg-stone-100 px-3 py-2 text-sm" role="status">{msg}</p>}
 
@@ -83,17 +83,17 @@ export default function Team() {
         <ErrorBox error={error} onRetry={load} />
         {!list && !error && <Loading />}
         {list && (
-          <ul className="divide-y divide-stone-200 rounded-xl border border-stone-200 bg-white">
+          <ul className="divide-y divide-line rounded-xl border border-line bg-white">
             {list.map((m) => (
               <li key={m.userId} className="flex items-start gap-3 p-4 sm:items-center">
                 <div className="min-w-0 flex-1">
                   <p className="flex flex-wrap items-center gap-2 font-medium">
                     {m.fullName}
-                    <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${m.role === 'CANTEEN_ADMIN' ? 'bg-blue-100 text-blue-900' : 'bg-stone-200 text-stone-700'}`}>{ROLE[m.role]}</span>
-                    {m.isYou && <span className="text-xs font-normal text-stone-500">(you)</span>}
+                    <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${m.role === 'CANTEEN_ADMIN' ? 'bg-blue-100 text-navy' : 'bg-stone-200 text-stone-700'}`}>{ROLE[m.role]}</span>
+                    {m.isYou && <span className="text-xs font-normal text-muted">(you)</span>}
                   </p>
-                  <p className="truncate text-sm text-stone-600">{m.email}</p>
-                  <p className="text-xs text-stone-500">Last login: {fmt(m.lastLoginAt)}</p>
+                  <p className="truncate text-sm text-muted">{m.email}</p>
+                  <p className="text-xs text-muted">Last login: {fmt(m.lastLoginAt)}</p>
                 </div>
                 {!m.isYou && (m.role === 'CANTEEN_STAFF' || isSuper) && (
                   <button onClick={() => remove(m)} className="shrink-0 text-sm text-red-700 hover:underline">Remove</button>

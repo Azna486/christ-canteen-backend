@@ -37,7 +37,7 @@ export default function Refunds({ canteenId, isAdmin, onChange }) {
         <button className={btn('open')} onClick={() => setWhich('open')}>To send</button>
         <button className={btn('done')} onClick={() => setWhich('done')}>Sent</button>
       </div>
-      {!isAdmin && which === 'open' && <p className="mt-2 text-sm text-stone-600">Only the canteen admin can send refunds.</p>}
+      {!isAdmin && which === 'open' && <p className="mt-2 text-sm text-muted">Only the canteen admin can send refunds.</p>}
       {msg && <p className="mt-3 rounded-lg bg-stone-100 px-3 py-2 text-sm" role="status">{msg}</p>}
       <div className="mt-3">
         <ErrorBox error={error} onRetry={load} />
@@ -46,17 +46,17 @@ export default function Refunds({ canteenId, isAdmin, onChange }) {
         {list && list.length > 0 && (
           <ul className="grid gap-3 md:grid-cols-2">
             {list.map((r) => (
-              <li key={r.refundId} className="rounded-xl border border-stone-200 bg-white p-4 text-sm">
+              <li key={r.refundId} className="rounded-xl border border-line bg-white p-4 text-sm">
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <p className="text-lg font-semibold tabular-nums">{rupees(r.amountPaise)}</p>
                     <p className="text-stone-700">{r.studentName}{r.registerNumber ? ` · ${r.registerNumber}` : ''}</p>
-                    <p className="text-stone-500">{r.studentEmail}</p>
+                    <p className="text-muted">{r.studentEmail}</p>
                   </div>
-                  <span className="text-stone-500">{fmt(which === 'open' ? r.createdAt : r.updatedAt)}</span>
+                  <span className="text-muted">{fmt(which === 'open' ? r.createdAt : r.updatedAt)}</span>
                 </div>
                 <p className="mt-2">{r.reason}</p>
-                <p className="mt-1 text-stone-500">
+                <p className="mt-1 text-muted">
                   Order note <span className="font-mono">{r.reference}</span>{r.tokenCode ? ` · token ${r.tokenCode}` : ''}{r.payment.utr ? ` · paid with transaction ${r.payment.utr}` : ''}
                 </p>
                 {which === 'open' && isAdmin && (

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import { CheckCircle2, ChevronLeft, Clock, RotateCcw } from 'lucide-react';
 import { useCart } from '../cart.jsx';
 import { reorder } from '../reorder.js';
 import { api, rupees } from '../api.js';
@@ -85,101 +86,123 @@ export default function Order() {
     REQUESTED: 'Refund requested',
     APPROVED: 'Refund approved. The canteen will send the money back to your UPI account',
     PROCESSING: 'Refund in progress',
-    COMPLETED: 'Refund sent ✓',
+    COMPLETED: 'Refund sent',
     REJECTED: 'Refund not approved',
     FAILED: 'Refund failed. Please contact the canteen'
   };
 
+  const showTicket = order.token && !['CANCELLED', 'EXPIRED', 'UNCOLLECTED'].includes(order.status);
+  const ready = order.status === 'READY';
+
   return (
     <div>
-      <Link to="/orders" className="text-sm text-blue-800 hover:underline">← My orders</Link>
+      <Link to="/orders" className="inline-flex items-center gap-1 text-sm font-medium text-navy hover:underline">
+        <ChevronLeft className="h-4 w-4" aria-hidden="true" /> My orders
+      </Link>
 
-      <div className="mt-2 flex items-center justify-between gap-2">
-        <h1 className="text-xl font-semibold">{order.canteen.name}</h1>
+      <div className="mt-3 flex items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-extrabold tracking-tight">{order.canteen.name}</h1>
+          <p className="text-sm text-muted">Ordered at {fmtTime(order.createdAt)}</p>
+        </div>
         <OrderStatus status={order.status} />
       </div>
-      <p className="text-sm text-stone-600">Ordered at {fmtTime(order.createdAt)}</p>
 
-      {order.token && !['CANCELLED', 'EXPIRED', 'UNCOLLECTED'].includes(order.status) && (
-        <div className="mt-5 rounded-2xl border-2 border-blue-900 bg-white p-6 text-center">
-          <p className="text-sm font-medium uppercase tracking-wide text-stone-500">Your token</p>
-          <p className="mt-1 font-mono text-5xl font-bold tracking-wider text-blue-900">{order.token.code}</p>
-          <p className="mt-2 text-sm text-stone-600">Valid on {order.token.businessDate} at {order.canteen.name}</p>
-          {order.status !== 'COLLECTED' && order.token.qrValue && <TokenQR value={order.token.qrValue} label={order.token.code} />}
-          {order.status === 'READY' && <p className="mt-3 font-medium text-green-800">Your food is ready. Show this token at the counter.</p>}
-          {['CONFIRMED', 'PREPARING'].includes(order.status) && (
-            <>
-              <p className="mt-3 text-sm text-stone-700">Paid ✓ We'll show "Ready" here when your food is ready. Collect any time during opening hours.</p>
-              {order.queue && <BusyHint queue={order.queue} ahead={order.queue.ordersAhead} />}
-            </>
-          )}
+      {showTicket && (
+        <div className="mt-6 overflow-hidden rounded-3xl bg-white ring-1 ring-line">
+          <div className={`px-6 pb-6 pt-5 text-center text-white transition-colors ${ready ? 'bg-emerald-700' : 'bg-navy'}`}>
+            <p className="text-sm font-medium text-white/75">{ready ? 'Ready to collect' : 'Your token'}</p>
+            <p className="mt-1 text-[52px] font-extrabold leading-none tracking-[0.04em] tabular-nums">{order.token.code}</p>
+            <p className="mt-2 text-sm text-white/75">Valid on {order.token.businessDate} at {order.canteen.name}</p>
+          </div>
+          {/* perforation */}
+          <div className="relative" aria-hidden="true">
+            <div className="mx-5 border-t-2 border-dashed border-line" />
+            <span className="absolute -left-3 -top-3 h-6 w-6 rounded-full bg-paper ring-1 ring-line" />
+            <span className="absolute -right-3 -top-3 h-6 w-6 rounded-full bg-paper ring-1 ring-line" />
+          </div>
+          <div className="px-6 pb-6 pt-4 text-center">
+            {order.status !== 'COLLECTED' && order.token.qrValue && <TokenQR value={order.token.qrValue} label={order.token.code} />}
+            {ready && <p className="mt-3 font-semibold text-emerald-800">Show this at the South Canteen counter.</p>}
+            {['CONFIRMED', 'PREPARING'].includes(order.status) && (
+              <>
+                <p className="mt-3 text-sm text-muted">Paid. This page changes to "Ready to collect" when your food is ready.</p>
+                {order.queue && <div className="mt-3"><BusyHint queue={order.queue} ahead={order.queue.ordersAhead} /></div>}
+              </>
+            )}
+            {order.status === 'COLLECTED' && (
+              <p className="inline-flex items-center gap-1.5 text-sm font-semibold text-muted"><CheckCircle2 className="h-4 w-4" /> Collected at {fmtTime(order.collectedAt)}</p>
+            )}
+          </div>
         </div>
       )}
 
       {order.status === 'PENDING_PAYMENT' && (
-        <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4">
-          <p className="text-sm text-amber-900">
+        <div className="mt-6 rounded-3xl bg-white p-5 ring-1 ring-line">
+          <p className="text-sm text-ink">
             {order.payment && order.payment.status === 'SUBMITTED'
               ? 'Your items are held while the canteen checks your payment.'
-              : <>Your items are held for you. Pay within <Countdown until={order.reservationExpiresAt} /> or they'll be released.</>}
+              : <>Your items are held for you. Pay within <Countdown until={order.reservationExpiresAt} /> or they go back on the menu.</>}
           </p>
           <PayPanel order={order} onPaid={load} />
         </div>
       )}
 
       {closingSoon && (
-        <p className="mt-5 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm font-medium text-amber-900" role="alert">
-          {order.canteen.name} closes at {order.canteen.closesAt}. Please collect your order before then.
+        <p className="mt-4 flex items-start gap-2 rounded-2xl bg-amber-50 p-4 text-sm font-medium text-amber-900 ring-1 ring-inset ring-amber-200" role="alert">
+          <Clock className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          {order.canteen.name} closes at {order.canteen.closesAt}. Collect your order before then.
         </p>
       )}
 
       {order.status === 'CANCELLED' && (
-        <div className="mt-5 rounded-xl border border-stone-200 bg-stone-100 p-4 text-sm text-stone-700">
-          <p className="font-medium">This order was cancelled.</p>
-          {lastNote && <p className="mt-1">{lastNote}</p>}
-          {order.refund && <p className="mt-2 font-medium text-blue-900">{REFUND_TEXT[order.refund.status] || order.refund.status} · {rupees(order.refund.amountPaise)}</p>}
+        <div className="mt-6 rounded-3xl bg-white p-5 text-sm ring-1 ring-line">
+          <p className="font-semibold">This order was cancelled.</p>
+          {lastNote && <p className="mt-1 text-muted">{lastNote}</p>}
+          {order.refund && <p className="mt-3 font-semibold text-navy">{REFUND_TEXT[order.refund.status] || order.refund.status}: {rupees(order.refund.amountPaise)}</p>}
         </div>
       )}
 
       {order.status === 'UNCOLLECTED' && (
-        <p className="mt-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+        <p className="mt-6 rounded-2xl bg-red-50 p-4 text-sm text-red-800 ring-1 ring-inset ring-red-200">
           This order wasn't collected in time{lastNote ? ` (${lastNote.toLowerCase()})` : ''}. Prepared food that isn't collected is not refunded.
         </p>
       )}
 
       {order.status === 'EXPIRED' && (
-        <p className="mt-5 rounded-xl border border-stone-200 bg-stone-100 p-4 text-sm text-stone-700">
+        <p className="mt-6 rounded-2xl bg-white p-4 text-sm text-muted ring-1 ring-line">
           The payment time ran out, so this order was cancelled and nothing was charged.
         </p>
       )}
 
-      <ul className="mt-5 divide-y divide-stone-200 rounded-xl border border-stone-200 bg-white">
+      <h2 className="mb-2 mt-8 px-1 text-lg font-bold">Your order</h2>
+      <ul className="divide-y divide-line rounded-3xl bg-white ring-1 ring-line">
         {order.items.map((i) => (
-          <li key={i.menuItemId} className="flex justify-between p-4 text-sm">
-            <span>{i.quantity} × {i.name}</span>
+          <li key={i.menuItemId} className="flex justify-between gap-3 px-5 py-3.5 text-sm">
+            <span><span className="font-semibold tabular-nums">{i.quantity}×</span> {i.name}</span>
             <span className="tabular-nums">{rupees(i.lineTotalPaise)}</span>
           </li>
         ))}
-        <li className="flex justify-between p-4 font-semibold">
+        <li className="flex justify-between px-5 py-4 font-bold">
           <span>Total</span>
           <span className="tabular-nums">{rupees(order.totalPaise)}</span>
         </li>
       </ul>
 
-      {canCancel && (
-        <div className="mt-4 text-center">
-          <button onClick={cancel} disabled={cancelling} className="text-sm font-medium text-red-700 hover:underline disabled:opacity-50">
-            {cancelling ? 'Cancelling…' : 'Cancel order'}
-          </button>
-          <p className="mt-1 text-xs text-stone-500">You can cancel until the canteen starts preparing it.</p>
-        </div>
-      )}
       {FINAL.includes(order.status) && (
-        <button onClick={orderAgain} className="mt-4 w-full rounded-xl border border-blue-900 px-4 py-3 font-medium text-blue-900 hover:bg-blue-50">
-          Order again
+        <button onClick={orderAgain} className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-full bg-navy px-4 py-3.5 font-semibold text-white hover:bg-navy-dark">
+          <RotateCcw className="h-4 w-4" aria-hidden="true" /> Order again
         </button>
       )}
-      {cancelMsg && <p className="mt-2 text-center text-sm text-red-700" role="alert">{cancelMsg}</p>}
+      {canCancel && (
+        <div className="mt-6 text-center">
+          <button onClick={cancel} disabled={cancelling} className="text-sm font-semibold text-red-700 hover:underline disabled:opacity-50">
+            {cancelling ? 'Cancelling…' : 'Cancel order'}
+          </button>
+          <p className="mt-1 text-xs text-muted">You can cancel until the canteen starts preparing it.</p>
+        </div>
+      )}
+      {cancelMsg && <p className="mt-3 text-center text-sm text-red-700" role="alert">{cancelMsg}</p>}
     </div>
   );
 }

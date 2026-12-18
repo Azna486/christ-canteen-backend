@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import { ScanLine } from 'lucide-react';
 import QrScanner from './QrScanner.jsx';
 import { api } from '../../api.js';
 
@@ -58,7 +59,7 @@ export default function TokenLookup({ canteenId, onDone }) {
     : '';
 
   return (
-    <div className="mt-4 rounded-xl border border-blue-200 bg-blue-50 p-4">
+    <div className="mt-4 rounded-xl border border-sky/30 bg-mist p-4">
       <form onSubmit={lookup} className="flex gap-2">
         <label htmlFor="tok" className="sr-only">Token</label>
         <input
@@ -67,10 +68,10 @@ export default function TokenLookup({ canteenId, onDone }) {
           onChange={(e) => setCode(e.target.value)}
           placeholder="Token, e.g. 42"
           autoComplete="off"
-          className="min-w-0 flex-1 rounded-lg border border-stone-300 bg-white px-3 py-2 font-mono uppercase placeholder:normal-case focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/30"
+          className="min-w-0 flex-1 rounded-lg border border-stone-300 bg-white px-3 py-2 font-mono uppercase placeholder:normal-case focus:border-sky focus:outline-none focus:ring-2 focus:ring-sky/25"
         />
-        <button disabled={busy} className="rounded-lg bg-blue-900 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800 disabled:opacity-60">Check</button>
-        <button type="button" onClick={() => setScanning(true)} className="rounded-lg border border-blue-900 bg-white px-3 py-2 text-sm font-medium text-blue-900 hover:bg-blue-100">📷 Scan</button>
+        <button disabled={busy} className="rounded-lg bg-navy px-4 py-2 text-sm font-medium text-white hover:bg-navy-dark disabled:opacity-60">Check</button>
+        <button type="button" onClick={() => setScanning(true)} className="rounded-lg border border-navy bg-white px-3 py-2 text-sm font-medium text-navy hover:bg-mist"><ScanLine className="mr-1.5 inline h-4 w-4" aria-hidden="true" />Scan</button>
       </form>
       {scanning && <QrScanner onResult={onScan} onClose={() => setScanning(false)} />}
       {error && <p className="mt-2 text-sm text-red-700" role="alert">{error}</p>}

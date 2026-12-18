@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Download } from 'lucide-react';
 import { api, download, rupees } from '../../api.js';
 import { ErrorBox, Loading } from '../../components/Status.jsx';
 import useMyCanteens, { CanteenPicker, useSelectedCanteen } from './useMyCanteens.jsx';
@@ -16,10 +17,10 @@ const fmtDay = (d) => new Date(d + 'T00:00:00').toLocaleDateString('en-IN', { we
 
 function Stat({ label, value, sub }) {
   return (
-    <div className="rounded-xl border border-stone-200 bg-white p-4">
-      <p className="text-xs font-medium uppercase tracking-wide text-stone-500">{label}</p>
+    <div className="rounded-xl border border-line bg-white p-4">
+      <p className="text-xs font-medium text-muted">{label}</p>
       <p className="mt-1 text-2xl font-semibold tabular-nums">{value}</p>
-      {sub && <p className="mt-0.5 text-xs text-stone-500">{sub}</p>}
+      {sub && <p className="mt-0.5 text-xs text-muted">{sub}</p>}
     </div>
   );
 }
@@ -51,12 +52,12 @@ export default function Reports() {
         <h1 className="text-xl font-semibold">Sales report</h1>
         <CanteenPicker canteens={canteens} value={canteenId} onChange={setCanteenId} />
       </div>
-      <p className="mt-1 text-sm text-stone-600">Counts only payments the canteen has verified.</p>
+      <p className="mt-1 text-sm text-muted">Counts only payments the canteen has verified.</p>
 
       <div className="mt-4 flex flex-wrap items-center gap-2">
         {PRESETS.map(([label, fn]) => (
           <button key={label} onClick={() => { setRange(fn()); setPreset(label); }}
-            className={`rounded-lg px-3 py-1.5 text-sm font-medium ${preset === label ? 'bg-blue-900 text-white' : 'border border-stone-300 bg-white hover:bg-stone-100'}`}>
+            className={`rounded-lg px-3 py-1.5 text-sm font-medium ${preset === label ? 'bg-navy text-white' : 'border border-stone-300 bg-white hover:bg-stone-100'}`}>
             {label}
           </button>
         ))}
@@ -68,7 +69,7 @@ export default function Reports() {
         <button
           onClick={() => { setDlError(''); download(`/admin/canteens/${canteenId}/reports/orders.csv?from=${from}&to=${to}`, 'orders.csv').catch((e) => setDlError(e.message)); }}
           className="ml-auto rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-sm font-medium hover:bg-stone-100">
-          ⬇ Download orders (CSV)
+          <Download className="mr-1.5 inline h-4 w-4" aria-hidden="true" />Download orders (CSV)
         </button>
       </div>
       {dlError && <p className="mt-2 text-sm text-red-700" role="alert">{dlError}</p>}
@@ -92,28 +93,28 @@ export default function Reports() {
             </div>
 
             <div className="mt-6 grid gap-4 lg:grid-cols-2">
-              <section className="rounded-xl border border-stone-200 bg-white p-4">
+              <section className="rounded-xl border border-line bg-white p-4">
                 <h2 className="font-semibold">Best sellers</h2>
-                {data.topItems.length === 0 ? <p className="mt-2 text-sm text-stone-500">No sales in this period.</p> : (
+                {data.topItems.length === 0 ? <p className="mt-2 text-sm text-muted">No sales in this period.</p> : (
                   <table className="mt-2 w-full text-sm">
-                    <thead><tr className="text-left text-stone-500"><th className="py-1 font-medium">Item</th><th className="py-1 text-right font-medium">Sold</th><th className="py-1 text-right font-medium">Revenue</th></tr></thead>
+                    <thead><tr className="text-left text-muted"><th className="py-1 font-medium">Item</th><th className="py-1 text-right font-medium">Sold</th><th className="py-1 text-right font-medium">Revenue</th></tr></thead>
                     <tbody>
                       {data.topItems.map((i) => (
-                        <tr key={i.name} className="border-t border-stone-100"><td className="py-1.5">{i.name}</td><td className="py-1.5 text-right tabular-nums">{i.quantity}</td><td className="py-1.5 text-right tabular-nums">{rupees(i.paise)}</td></tr>
+                        <tr key={i.name} className="border-t border-line"><td className="py-1.5">{i.name}</td><td className="py-1.5 text-right tabular-nums">{i.quantity}</td><td className="py-1.5 text-right tabular-nums">{rupees(i.paise)}</td></tr>
                       ))}
                     </tbody>
                   </table>
                 )}
               </section>
 
-              <section className="rounded-xl border border-stone-200 bg-white p-4">
+              <section className="rounded-xl border border-line bg-white p-4">
                 <h2 className="font-semibold">Busiest hours</h2>
-                {data.byHour.length === 0 ? <p className="mt-2 text-sm text-stone-500">No orders in this period.</p> : (
+                {data.byHour.length === 0 ? <p className="mt-2 text-sm text-muted">No orders in this period.</p> : (
                   <ul className="mt-3 space-y-1.5">
                     {data.byHour.map((h) => (
                       <li key={h.hour} className="flex items-center gap-2 text-sm">
-                        <span className="w-14 shrink-0 tabular-nums text-stone-600">{String(h.hour % 12 || 12)}{h.hour < 12 ? ' am' : ' pm'}</span>
-                        <span className="h-4 rounded bg-blue-800" style={{ width: `${(h.orders / maxHour) * 75}%` }} aria-hidden="true" />
+                        <span className="w-14 shrink-0 tabular-nums text-muted">{String(h.hour % 12 || 12)}{h.hour < 12 ? ' am' : ' pm'}</span>
+                        <span className="h-4 rounded bg-navy" style={{ width: `${(h.orders / maxHour) * 75}%` }} aria-hidden="true" />
                         <span className="tabular-nums">{h.orders}</span>
                       </li>
                     ))}
@@ -123,13 +124,13 @@ export default function Reports() {
             </div>
 
             {data.byDay.length > 1 && (
-              <section className="mt-4 rounded-xl border border-stone-200 bg-white p-4">
+              <section className="mt-4 rounded-xl border border-line bg-white p-4">
                 <h2 className="font-semibold">By day</h2>
                 <ul className="mt-3 space-y-1.5">
                   {data.byDay.map((d) => (
                     <li key={d.day} className="flex items-center gap-2 text-sm">
-                      <span className="w-28 shrink-0 text-stone-600">{fmtDay(d.day)}</span>
-                      <span className="h-4 rounded bg-blue-800" style={{ width: `${(d.paise / maxDay) * 60}%` }} aria-hidden="true" />
+                      <span className="w-28 shrink-0 text-muted">{fmtDay(d.day)}</span>
+                      <span className="h-4 rounded bg-navy" style={{ width: `${(d.paise / maxDay) * 60}%` }} aria-hidden="true" />
                       <span className="tabular-nums">{rupees(d.paise)} · {d.orders} orders</span>
                     </li>
                   ))}

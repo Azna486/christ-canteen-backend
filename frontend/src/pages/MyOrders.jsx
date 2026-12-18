@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { RotateCcw } from 'lucide-react';
 import { useCart } from '../cart.jsx';
 import { reorder } from '../reorder.js';
 import { api, rupees } from '../api.js';
@@ -33,43 +34,54 @@ export default function MyOrders() {
 
   useEffect(load, [load]);
 
-  const tabCls = (t) => `rounded-lg px-4 py-1.5 text-sm font-medium ${tab === t ? 'bg-blue-900 text-white' : 'text-stone-700 hover:bg-stone-200'}`;
+  const tabCls = (t) => `rounded-full px-5 py-1.5 text-sm font-semibold transition-colors ${tab === t ? 'bg-navy text-white' : 'text-muted hover:text-ink'}`;
+
+  const when = (iso) => {
+    const d = new Date(iso);
+    const today = new Date().toDateString() === d.toDateString();
+    return today
+      ? `Today, ${d.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}`
+      : d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+  };
 
   return (
     <div>
-      <h1 className="text-xl font-semibold">My orders</h1>
-      <div className="mt-3 inline-flex gap-1 rounded-xl bg-stone-100 p-1">
-        <button className={tabCls('active')} onClick={() => setTab('active')}>Active</button>
-        <button className={tabCls('history')} onClick={() => setTab('history')}>Past</button>
+      <h1 className="text-[28px] font-extrabold leading-tight tracking-tight">My orders</h1>
+      <div className="mt-4 inline-flex rounded-full bg-white p-1 ring-1 ring-line" role="tablist">
+        <button role="tab" aria-selected={tab === 'active'} className={tabCls('active')} onClick={() => setTab('active')}>Active</button>
+        <button role="tab" aria-selected={tab === 'history'} className={tabCls('history')} onClick={() => setTab('history')}>Past</button>
       </div>
 
-      <div className="mt-4">
-        {msg && <p className="mb-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900" role="alert">{msg}</p>}
+      <div className="mt-5">
+        {msg && <p className="mb-3 rounded-2xl bg-amber-50 p-3 text-sm text-amber-900 ring-1 ring-inset ring-amber-200" role="alert">{msg}</p>}
         <ErrorBox error={error} onRetry={load} />
         {!list && !error && <Loading />}
-        {list && list.length === 0 && <Empty text={tab === 'active' ? 'No active orders.' : 'No past orders yet.'} />}
+        {list && list.length === 0 && (
+          <Empty
+            text={tab === 'active' ? 'No orders in progress.' : 'Your past orders will show up here.'}
+            action={tab === 'active' && <Link to="/" className="mt-4 inline-block rounded-full bg-navy px-5 py-2.5 text-sm font-semibold text-white hover:bg-navy-dark">See the menu</Link>}
+          />
+        )}
         {list && list.length > 0 && (
-          <ul className="space-y-3">
+          <ul className="divide-y divide-line rounded-3xl bg-white ring-1 ring-line">
             {list.map((o) => (
-              <li key={o.orderId}>
-                <div className="rounded-xl border border-stone-200 bg-white hover:border-blue-300">
-                <Link to={`/orders/${o.orderId}`} className="block p-4">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-medium">{o.canteen.name}</span>
-                    <OrderStatus status={o.status} />
+              <li key={o.orderId} className="flex items-center gap-3">
+                <Link to={`/orders/${o.orderId}`} className="flex min-w-0 flex-1 items-center gap-4 px-4 py-4 hover:bg-paper/60">
+                  <div className="w-[76px] shrink-0">
+                    <p className="text-lg font-extrabold leading-none tabular-nums text-navy">{o.tokenCode || '—'}</p>
                   </div>
-                  <p className="mt-1 truncate text-sm text-stone-600">{o.summary}</p>
-                  <div className="mt-2 flex items-center justify-between text-sm">
-                    <span className="font-mono font-semibold text-blue-900">{o.tokenCode || ''}</span>
-                    <span className="tabular-nums">{rupees(o.totalPaise)}</span>
+                  <div className="min-w-0 flex-1">
+                    <p className="line-clamp-2 text-sm font-medium text-ink">{o.summary}</p>
+                    <p className="mt-0.5 text-xs text-muted">{when(o.createdAt)}, {rupees(o.totalPaise)}</p>
                   </div>
+                  <OrderStatus status={o.status} />
                 </Link>
                 {tab === 'history' && (
-                  <div className="border-t border-stone-100 px-4 py-2 text-right">
-                    <button onClick={() => again(o)} className="text-sm font-medium text-blue-800 hover:underline">Order again</button>
-                  </div>
+                  <button onClick={() => again(o)} aria-label="Order again" title="Order again"
+                    className="mr-3 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-mist text-navy hover:bg-sky/20">
+                    <RotateCcw className="h-4 w-4" />
+                  </button>
                 )}
-                </div>
               </li>
             ))}
           </ul>

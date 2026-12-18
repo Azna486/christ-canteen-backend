@@ -10,12 +10,12 @@ export default function PortalLayout() {
   const roleLabel = { SUPER_ADMIN: 'Super Admin', CANTEEN_ADMIN: 'Admin', CANTEEN_STAFF: 'Staff' }[role?.role] || '';
 
   const tab = ({ isActive }) =>
-    `shrink-0 rounded-lg px-3 py-1.5 text-sm font-medium ${isActive ? 'bg-white/15 text-white' : 'text-blue-100 hover:bg-white/10'}`;
+    `shrink-0 rounded-lg px-3 py-1.5 text-sm font-medium ${isActive ? 'bg-white/15 text-white' : 'text-white/75 hover:bg-white/10'}`;
 
   return (
     <div className="min-h-screen">
       <BrandBar wide />
-      <header className="sticky top-0 z-10 bg-blue-950 text-white">
+      <header className="sticky top-0 z-10 bg-navy text-white">
         <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-2.5 md:flex-row md:items-center md:justify-between md:py-3">
           <div className="flex items-center justify-between gap-4 md:justify-start">
             <span className="whitespace-nowrap font-semibold tracking-tight">Canteen Portal</span>
@@ -27,7 +27,7 @@ export default function PortalLayout() {
               {isAdmin && <NavLink to="/team" className={tab}>Team</NavLink>}
             </nav>
             <div className="flex items-center gap-2 text-sm md:hidden">
-              <span className="text-xs text-blue-200">{roleLabel}</span>
+              <span className="text-xs text-white/60">{roleLabel}</span>
               <button onClick={async () => { await logout(); navigate('/login'); }} className="rounded-md border border-white/30 px-2.5 py-1 hover:bg-white/10">Log out</button>
             </div>
           </div>
@@ -38,7 +38,7 @@ export default function PortalLayout() {
             {isAdmin && <NavLink to="/team" className={tab}>Team</NavLink>}
           </nav>
           <div className="hidden items-center gap-3 text-sm md:flex">
-            <span className="text-blue-100">{user.fullName}{roleLabel ? ` · ${roleLabel}` : ''}</span>
+            <span className="text-white/75">{user.fullName}{roleLabel ? ` · ${roleLabel}` : ''}</span>
             <button onClick={async () => { await logout(); navigate('/login'); }} className="rounded-md border border-white/30 px-3 py-1.5 hover:bg-white/10">Log out</button>
           </div>
         </div>

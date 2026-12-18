@@ -73,7 +73,7 @@ export default function ItemForm({ canteenId, item, categories, onClose, onSaved
     }
   }
 
-  const input = (k) => `w-full rounded-lg border px-3 py-2 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/30 ${fieldErrors[k] ? 'border-red-500' : 'border-stone-300'}`;
+  const input = (k) => `w-full rounded-lg border px-3 py-2 focus:border-sky focus:outline-none focus:ring-2 focus:ring-sky/25 ${fieldErrors[k] ? 'border-red-500' : 'border-stone-300'}`;
   const label = 'block text-sm font-medium';
 
   return (
@@ -87,7 +87,7 @@ export default function ItemForm({ canteenId, item, categories, onClose, onSaved
             <input id="f-name" required maxLength={80} value={f.name} onChange={set('name')} className={input('name')} />
           </div>
           <div>
-            <label htmlFor="f-desc" className={label}>Description <span className="font-normal text-stone-500">(optional)</span></label>
+            <label htmlFor="f-desc" className={label}>Description <span className="font-normal text-muted">(optional)</span></label>
             <input id="f-desc" maxLength={300} value={f.description} onChange={set('description')} className={input('description')} placeholder="e.g. 2 pieces with chutney" />
           </div>
           <div className="grid grid-cols-2 gap-3">
@@ -167,7 +167,7 @@ export default function ItemForm({ canteenId, item, categories, onClose, onSaved
 
         {error && <p className="mt-4 text-sm text-red-700" role="alert">{error}</p>}
         <div className="mt-5 flex gap-2">
-          <button type="submit" disabled={busy} className="flex-1 rounded-xl bg-blue-900 px-4 py-2.5 font-medium text-white hover:bg-blue-800 disabled:opacity-60">
+          <button type="submit" disabled={busy} className="flex-1 rounded-xl bg-navy px-4 py-2.5 font-medium text-white hover:bg-navy-dark disabled:opacity-60">
             {busy ? 'Saving…' : editing ? 'Save changes' : 'Add item'}
           </button>
           <button type="button" onClick={onClose} className="rounded-xl border border-stone-300 px-4 py-2.5 hover:bg-stone-100">Cancel</button>

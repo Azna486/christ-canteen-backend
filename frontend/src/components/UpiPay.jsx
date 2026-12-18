@@ -41,36 +41,36 @@ export default function UpiPay({ order, checkout, onSubmitted, onCancel }) {
   const phone = isPhone();
 
   return (
-    <div className="mt-3 rounded-xl border border-stone-200 bg-white p-4 text-stone-900">
+    <div className="mt-3 rounded-3xl bg-white p-1 text-ink">
       <p className="text-sm font-semibold">Step 1 · Pay {rupees(order.totalPaise)} by UPI</p>
 
       {phone && (
-        <a href={upi.link} className="mt-3 block w-full rounded-xl bg-green-700 px-4 py-3 text-center font-medium text-white hover:bg-green-800">
+        <a href={upi.link} className="mt-3 block w-full rounded-full bg-emerald-700 px-4 py-3 text-center font-medium text-white hover:bg-emerald-800">
           Open UPI app to pay
         </a>
       )}
 
       <div className="mt-3 flex flex-col items-center gap-2">
         {qr ? (
-          <img src={qr} alt={`UPI QR code to pay ${rupees(order.totalPaise)} to ${upi.payeeName}`} className="h-48 w-48 rounded-lg border border-stone-200" />
+          <img src={qr} alt={`UPI QR code to pay ${rupees(order.totalPaise)} to ${upi.payeeName}`} className="h-48 w-48 rounded-lg border border-line" />
         ) : (
           <div className="h-48 w-48 rounded-lg bg-stone-100" aria-hidden="true" />
         )}
-        <p className="text-center text-xs text-stone-600">
+        <p className="text-center text-xs text-muted">
           {phone ? 'Or scan this from another phone' : 'Scan with GPay, PhonePe, Paytm or any UPI app'}
         </p>
       </div>
 
       <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
-        <dt className="text-stone-500">Pay to</dt><dd className="font-medium">{upi.payeeName}</dd>
-        <dt className="text-stone-500">UPI ID</dt><dd className="font-mono">{upi.payeeId}</dd>
-        <dt className="text-stone-500">Amount</dt><dd className="font-medium tabular-nums">{rupees(order.totalPaise)} (pay exactly this)</dd>
-        <dt className="text-stone-500">Note</dt><dd className="font-mono">{upi.reference}</dd>
+        <dt className="text-muted">Pay to</dt><dd className="font-medium">{upi.payeeName}</dd>
+        <dt className="text-muted">UPI ID</dt><dd className="font-mono">{upi.payeeId}</dd>
+        <dt className="text-muted">Amount</dt><dd className="font-medium tabular-nums">{rupees(order.totalPaise)} (pay exactly this)</dd>
+        <dt className="text-muted">Note</dt><dd className="font-mono">{upi.reference}</dd>
       </dl>
 
-      <form onSubmit={submit} className="mt-5 border-t border-stone-200 pt-4">
+      <form onSubmit={submit} className="mt-5 border-t border-line pt-4">
         <label htmlFor="utr" className="text-sm font-semibold">Step 2 · Enter the UPI transaction ID</label>
-        <p className="mt-0.5 text-xs text-stone-600">
+        <p className="mt-0.5 text-xs text-muted">
           After paying, your UPI app shows a 12-digit number called <b>UPI transaction ID</b>, <b>UTR</b> or <b>UPI Ref No.</b>
         </p>
         <input
@@ -82,14 +82,14 @@ export default function UpiPay({ order, checkout, onSubmitted, onCancel }) {
           value={utr}
           onChange={(e) => setUtr(e.target.value.replace(/[^\d ]/g, ''))}
           placeholder="e.g. 412345678901"
-          className="mt-2 w-full rounded-lg border border-stone-300 px-3 py-2.5 text-center font-mono text-lg tracking-wider focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/30"
+          className="mt-2 w-full rounded-2xl border border-line px-3 py-2.5 text-center font-mono text-lg tracking-wider focus:border-sky focus:outline-none focus:ring-2 focus:ring-sky/25"
         />
         {error && <p className="mt-2 text-sm text-red-700" role="alert">{error}</p>}
-        <button type="submit" disabled={busy || utr.replace(/\s/g, '').length !== 12} className="mt-3 w-full rounded-xl bg-blue-900 px-4 py-3 font-medium text-white hover:bg-blue-800 disabled:opacity-60">
+        <button type="submit" disabled={busy || utr.replace(/\s/g, '').length !== 12} className="mt-3 w-full rounded-full bg-navy px-4 py-3 font-medium text-white hover:bg-navy-dark disabled:opacity-60">
           {busy ? 'Sending…' : "I've paid, submit"}
         </button>
-        <p className="mt-2 text-center text-xs text-stone-500">The canteen checks this ID against their UPI account before giving you a token.</p>
-        <button type="button" onClick={onCancel} className="mt-1 w-full text-sm text-stone-600 hover:underline">Cancel</button>
+        <p className="mt-2 text-center text-xs text-muted">The canteen checks this ID against their UPI account before giving you a token.</p>
+        <button type="button" onClick={onCancel} className="mt-1 w-full text-sm text-muted hover:underline">Cancel</button>
       </form>
     </div>
   );

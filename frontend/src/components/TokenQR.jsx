@@ -8,5 +8,5 @@ export default function TokenQR({ value, label }) {
     QRCode.toDataURL(value, { margin: 1, width: 200, errorCorrectionLevel: 'M' }).then(setSrc).catch(() => setSrc(''));
   }, [value]);
   if (!src) return null;
-  return <img src={src} alt={`QR code for ${label}`} className="mx-auto mt-3 h-36 w-36 rounded-lg border border-stone-200" />;
+  return <img src={src} alt={`QR code for ${label}`} className="mx-auto h-40 w-40" />;
 }

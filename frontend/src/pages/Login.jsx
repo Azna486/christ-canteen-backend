@@ -53,15 +53,15 @@ export default function Login({
   const checkCode = () => run(async () => { await verifyCode(email.trim(), code); done(); });
   const testLogin = (addr) => run(async () => { await login(addr); done(); });
 
-  const input = 'w-full rounded-lg border border-stone-300 bg-white px-3 py-2.5 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/30';
-  const primary = 'w-full rounded-lg bg-blue-900 px-4 py-2.5 font-medium text-white hover:bg-blue-800 disabled:opacity-60';
+  const input = 'w-full rounded-2xl border border-line bg-white px-3 py-2.5 focus:border-sky focus:outline-none focus:ring-2 focus:ring-sky/25';
+  const primary = 'w-full rounded-full bg-navy px-4 py-2.5 font-medium text-white hover:bg-navy-dark disabled:opacity-60';
 
   return (
     <div className="flex min-h-screen items-center justify-center px-4 py-10">
       <div className="w-full max-w-sm">
         <BrandLogos />
-        <h1 className="mt-8 text-center text-2xl font-semibold tracking-tight text-blue-900">{title}</h1>
-        <p className="mt-1 text-center text-sm text-stone-600">{subtitle}</p>
+        <h1 className="mt-10 text-center text-[28px] font-extrabold tracking-tight text-ink">{title}</h1>
+        <p className="mt-1 text-center text-sm text-muted">{subtitle}</p>
 
         {step === 'email' ? (
           <form className="mt-8 space-y-3" onSubmit={(e) => { e.preventDefault(); sendCode(); }}>
@@ -70,7 +70,7 @@ export default function Login({
               onChange={(e) => setEmail(e.target.value)} placeholder="name@christuniversity.in" className={input} />
             {error && <p className="text-sm text-red-700" role="alert">{error}</p>}
             <button type="submit" disabled={busy} className={primary}>{busy ? 'Sending…' : 'Send login code'}</button>
-            <p className="text-xs text-stone-500">We'll email you a 6-digit code. No password needed.</p>
+            <p className="text-xs text-muted">We'll email you a 6-digit code. No password needed.</p>
           </form>
         ) : (
           <form className="mt-8 space-y-3" onSubmit={(e) => { e.preventDefault(); checkCode(); }}>
@@ -82,23 +82,23 @@ export default function Login({
             {error && <p className="text-sm text-red-700" role="alert">{error}</p>}
             <button type="submit" disabled={busy || code.length !== 6} className={primary}>{busy ? 'Checking…' : 'Log in'}</button>
             <div className="flex justify-between text-sm">
-              <button type="button" onClick={() => { setStep('email'); setError(''); }} className="text-stone-600 hover:underline">Change email</button>
-              <button type="button" disabled={wait > 0 || busy} onClick={sendCode} className="text-blue-800 hover:underline disabled:text-stone-400 disabled:no-underline">
+              <button type="button" onClick={() => { setStep('email'); setError(''); }} className="text-muted hover:underline">Change email</button>
+              <button type="button" disabled={wait > 0 || busy} onClick={sendCode} className="text-navy hover:underline disabled:text-stone-400 disabled:no-underline">
                 {wait > 0 ? `Send again in ${wait}s` : 'Send a new code'}
               </button>
             </div>
-            <p className="text-xs text-stone-500">Can't find it? Check your spam folder. The code works for 10 minutes.</p>
+            <p className="text-xs text-muted">Can't find it? Check your spam folder. The code works for 10 minutes.</p>
           </form>
         )}
 
         {DEV && accounts.length > 0 && (
-          <div className="mt-8 rounded-lg border border-dashed border-stone-300 p-4">
-            <p className="text-xs font-medium uppercase tracking-wide text-stone-500">Test accounts (development only)</p>
+          <div className="mt-8 rounded-2xl border border-dashed border-line p-4">
+            <p className="text-xs font-semibold text-muted">Test accounts, development only</p>
             <ul className="mt-2 space-y-1">
               {accounts.map(([addr, label]) => (
                 <li key={addr}>
                   <button type="button" disabled={busy} onClick={() => testLogin(addr)}
-                    className="text-left text-sm text-blue-800 hover:underline disabled:opacity-60">{label}</button>
+                    className="text-left text-sm text-navy hover:underline disabled:opacity-60">{label}</button>
                 </li>
               ))}
             </ul>
@@ -106,7 +106,7 @@ export default function Login({
         )}
 
         {otherApp && (
-          <a href={otherApp.href} className="mt-6 block text-center text-sm text-stone-600 hover:text-blue-900 hover:underline">
+          <a href={otherApp.href} className="mt-6 block text-center text-sm text-muted hover:text-navy hover:underline">
             {otherApp.label}
           </a>
         )}

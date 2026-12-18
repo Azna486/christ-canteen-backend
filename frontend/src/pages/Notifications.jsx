@@ -1,11 +1,16 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { AlertTriangle, Bell, CheckCircle2, Clock, UtensilsCrossed, Wallet, XCircle } from 'lucide-react';
 import { api } from '../api.js';
 import { Empty, ErrorBox, Loading } from '../components/Status.jsx';
 
 const ICON = {
-  ORDER_CONFIRMED: '✅', ORDER_READY: '🍽️', CLOSING_REMINDER: '⏰', ORDER_CANCELLED: '✖️',
-  ORDER_UNCOLLECTED: '⚠️', REFUND_UPDATE: '💸'
+  ORDER_CONFIRMED: [CheckCircle2, 'text-navy bg-mist'],
+  ORDER_READY: [UtensilsCrossed, 'text-emerald-700 bg-emerald-50'],
+  CLOSING_REMINDER: [Clock, 'text-amber-700 bg-amber-50'],
+  ORDER_CANCELLED: [XCircle, 'text-muted bg-paper'],
+  ORDER_UNCOLLECTED: [AlertTriangle, 'text-red-700 bg-red-50'],
+  REFUND_UPDATE: [Wallet, 'text-navy bg-mist']
 };
 const when = (iso) => {
   const d = new Date(iso);
@@ -31,25 +36,28 @@ export default function Notifications({ onRead }) {
 
   return (
     <div>
-      <h1 className="text-xl font-semibold">Notifications</h1>
-      <div className="mt-4">
+      <h1 className="text-[28px] font-extrabold leading-tight tracking-tight">Alerts</h1>
+      <div className="mt-5">
         <ErrorBox error={error} />
         {!list && !error && <Loading />}
-        {list && list.length === 0 && <Empty text="Nothing yet. We'll let you know when your order is ready." />}
+        {list && list.length === 0 && <Empty text="Nothing yet. You'll get an alert here when your order is ready." />}
         {list && list.length > 0 && (
-          <ul className="divide-y divide-stone-200 rounded-xl border border-stone-200 bg-white">
+          <ul className="divide-y divide-line overflow-hidden rounded-3xl bg-white ring-1 ring-line">
             {list.map((n) => {
+              const [Icon, tone] = ICON[n.type] || [Bell, 'text-navy bg-mist'];
               const inner = (
-                <div className={`flex gap-3 p-4 ${n.read ? '' : 'bg-blue-50'}`}>
-                  <span aria-hidden="true" className="text-lg">{ICON[n.type] || '🔔'}</span>
+                <div className={`flex gap-3.5 px-4 py-4 ${n.read ? '' : 'bg-mist/50'}`}>
+                  <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${tone}`} aria-hidden="true">
+                    <Icon className="h-[18px] w-[18px]" strokeWidth={2} />
+                  </span>
                   <div className="min-w-0 flex-1">
-                    <p className="font-medium">{n.title}</p>
-                    {n.body && <p className="text-sm text-stone-600">{n.body}</p>}
+                    <p className="font-semibold text-ink">{n.title}</p>
+                    {n.body && <p className="mt-0.5 text-sm text-muted">{n.body}</p>}
                   </div>
-                  <span className="shrink-0 text-xs text-stone-500">{when(n.createdAt)}</span>
+                  <span className="shrink-0 text-xs text-muted">{when(n.createdAt)}</span>
                 </div>
               );
-              return <li key={n.id}>{n.orderId ? <Link to={`/orders/${n.orderId}`} className="block hover:bg-stone-50">{inner}</Link> : inner}</li>;
+              return <li key={n.id}>{n.orderId ? <Link to={`/orders/${n.orderId}`} className="block hover:bg-paper/60">{inner}</Link> : inner}</li>;
             })}
           </ul>
         )}

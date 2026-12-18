@@ -23,7 +23,7 @@ export default function Home() {
   return (
     <div>
       <h1 className="text-xl font-semibold">Hi {user.fullName.split(' ')[0]} 👋</h1>
-      <p className="mt-1 text-sm text-stone-600">Pick a canteen. Pay online, then collect with your token whenever it suits you.</p>
+      <p className="mt-1 text-sm text-muted">Pick a canteen. Pay online, then collect with your token whenever it suits you.</p>
 
       <div className="mt-6">
         <ErrorBox error={error} onRetry={load} />
@@ -37,7 +37,7 @@ export default function Home() {
                 <li key={c.id}>
                   <Link
                     to={`/canteens/${c.id}`}
-                    className="block rounded-xl border border-stone-200 bg-white p-4 shadow-sm transition hover:border-blue-300 hover:shadow focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+                    className="block rounded-xl border border-line bg-white p-4 shadow-sm transition hover:border-sky/40 hover:shadow focus:outline-none focus-visible:ring-2 focus-visible:ring-sky"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <h2 className="font-semibold">{c.name}</h2>
@@ -45,7 +45,7 @@ export default function Home() {
                         {open ? 'Open' : c.acceptingOrders ? 'Closed' : 'Paused'}
                       </span>
                     </div>
-                    <p className="mt-1 text-sm text-stone-600">{c.opensAt}–{c.closesAt}</p>
+                    <p className="mt-1 text-sm text-muted">{c.opensAt}–{c.closesAt}</p>
                   </Link>
                 </li>
               );

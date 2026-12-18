@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { ChevronLeft, Clock, Plus, ShoppingBag } from 'lucide-react';
 import { useCart } from '../cart.jsx';
 import QtyStepper from '../components/QtyStepper.jsx';
 import { api, rupees } from '../api.js';
@@ -7,39 +8,37 @@ import { Empty, ErrorBox, Loading } from '../components/Status.jsx';
 
 const REFRESH_MS = 15000; // re-fetch so students see admin changes (API contract)
 
-function StockBadge({ item }) {
-  if (item.stockStatus === 'SOLD_OUT') {
-    return <span className="rounded-full bg-stone-200 px-2 py-0.5 text-xs font-medium text-stone-700">Sold out</span>;
-  }
-  if (item.stockStatus === 'LOW_STOCK') {
-    return <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">Only {item.quantityLeft} left</span>;
-  }
+function StockNote({ item }) {
+  if (item.stockStatus === 'SOLD_OUT') return <span className="text-xs font-semibold text-muted">Sold out</span>;
+  if (item.stockStatus === 'LOW_STOCK') return <span className="text-xs font-semibold text-amber-700">Only {item.quantityLeft} left</span>;
   return null;
 }
 
-function VegDot({ isVeg }) {
+export function VegDot({ isVeg }) {
   if (isVeg == null) return null;
   return (
     <span
+      role="img"
       title={isVeg ? 'Veg' : 'Non-veg'}
       aria-label={isVeg ? 'Veg' : 'Non-veg'}
-      className={`inline-block h-3 w-3 shrink-0 rounded-sm border-2 ${isVeg ? 'border-green-700' : 'border-red-700'}`}
+      className={`inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-[3px] border-[1.5px] ${isVeg ? 'border-emerald-700' : 'border-red-700'}`}
     >
-      <span className={`m-auto mt-[1px] block h-1.5 w-1.5 rounded-full ${isVeg ? 'bg-green-700' : 'bg-red-700'}`} />
+      <span className={`block h-1.5 w-1.5 rounded-full ${isVeg ? 'bg-emerald-700' : 'bg-red-700'}`} />
     </span>
   );
 }
 
-// "3 orders being prepared · usually ready in about 10 min" (from real recent orders)
+// "3 orders being prepared, usually ready in about 10 min" (from real recent orders)
 export function BusyHint({ queue, ahead }) {
   const n = ahead != null ? ahead : queue.ordersAhead;
-  const parts = [];
-  if (ahead != null) parts.push(n === 0 ? "You're next in line" : `${n} order${n > 1 ? 's' : ''} ahead of you`);
-  else parts.push(n === 0 ? 'No queue right now' : `${n} order${n > 1 ? 's' : ''} being prepared`);
-  if (queue.typicalMinutes) parts.push(`usually ready in about ${queue.typicalMinutes} min`);
+  const first = ahead != null
+    ? (n === 0 ? "You're next in line" : `${n} order${n > 1 ? 's' : ''} ahead of you`)
+    : (n === 0 ? 'No queue right now' : `${n} order${n > 1 ? 's' : ''} being prepared`);
+  const busy = n > 5;
   return (
-    <p className={`mt-2 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium ${n > 5 ? 'bg-amber-100 text-amber-900' : 'bg-green-100 text-green-900'}`}>
-      <span aria-hidden="true">{n > 5 ? '🔥' : '⏱'}</span>{parts.join(' · ')}
+    <p className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold ${busy ? 'bg-amber-50 text-amber-800' : 'bg-emerald-50 text-emerald-800'}`}>
+      <Clock className="h-3.5 w-3.5" strokeWidth={2.2} aria-hidden="true" />
+      {first}{queue.typicalMinutes ? `, usually ready in about ${queue.typicalMinutes} min` : ''}
     </p>
   );
 }
@@ -84,57 +83,76 @@ export default function Menu({ canteenId: fixedId, single = false }) {
         type="button"
         disabled={disabled}
         onClick={() => add(canteen, item)}
-        className="rounded-lg border border-blue-900 px-4 py-1.5 text-sm font-medium text-blue-900 hover:bg-blue-50 disabled:border-stone-300 disabled:text-stone-400 disabled:hover:bg-transparent"
+        aria-label={`Add ${item.name}`}
+        className="inline-flex items-center gap-1 rounded-full bg-navy py-1.5 pl-2.5 pr-3.5 text-sm font-semibold text-white transition-colors hover:bg-navy-dark disabled:bg-line disabled:text-muted"
       >
-        Add
+        <Plus className="h-4 w-4" strokeWidth={2.6} aria-hidden="true" /> Add
       </button>
     );
   }
 
   return (
     <div>
-      {!single && <Link to="/" className="text-sm text-blue-800 hover:underline">← All canteens</Link>}
-      <h1 className={`${single ? '' : 'mt-2 '}text-xl font-semibold`}>{canteen.name}</h1>
-      <p className="text-sm text-stone-600">
-        {canteen.opensAt}–{canteen.closesAt} · {open ? 'Taking orders now' : 'Not taking orders right now'}
-      </p>
-      {open && menu.queue && <BusyHint queue={menu.queue} />}
+      {!single && (
+        <Link to="/" className="mb-3 inline-flex items-center gap-1 text-sm font-medium text-navy hover:underline">
+          <ChevronLeft className="h-4 w-4" aria-hidden="true" /> All canteens
+        </Link>
+      )}
 
-      {categories.length === 0 && <Empty text="No items on the menu right now." />}
+      <h1 className="text-[28px] font-extrabold leading-tight tracking-tight text-ink">{canteen.name}</h1>
+      <p className="mt-1 text-sm text-muted">
+        {open
+          ? `Open now until ${canteen.closesAt}. Order ahead and collect with your token.`
+          : `Not taking orders right now. Opening hours ${canteen.opensAt} to ${canteen.closesAt}.`}
+      </p>
+      {open && menu.queue && <div className="mt-3"><BusyHint queue={menu.queue} /></div>}
+
+      {categories.length === 0 && <Empty text="Nothing on the menu right now. Check back a little later." />}
 
       {categories.map((cat) => (
-        <section key={cat.id ?? cat.name} className="mt-6">
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-stone-500">{cat.name}</h2>
-          <ul className="mt-2 divide-y divide-stone-200 rounded-xl border border-stone-200 bg-white">
-            {cat.items.map((item) => (
-              <li key={item.id} className={`flex items-start gap-3 p-4 ${item.stockStatus === 'SOLD_OUT' ? 'opacity-60' : ''}`}>
-                {item.imageUrl && <img src={item.imageUrl} alt="" loading="lazy" className="h-16 w-16 shrink-0 rounded-lg object-cover" />}
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <VegDot isVeg={item.isVeg} />
-                    <h3 className="font-medium">{item.name}</h3>
-                    <StockBadge item={item} />
+        <section key={cat.id ?? cat.name} className="mt-8">
+          <h2 className="mb-2 px-1 text-lg font-bold text-ink">{cat.name}</h2>
+          <ul className="divide-y divide-line overflow-hidden rounded-3xl bg-white ring-1 ring-line">
+            {cat.items.map((item) => {
+              const out = item.stockStatus === 'SOLD_OUT';
+              return (
+                <li key={item.id} className="flex items-center gap-3.5 p-4">
+                  {item.imageUrl && (
+                    <img src={item.imageUrl} alt="" loading="lazy"
+                      className={`h-[72px] w-[72px] shrink-0 rounded-2xl object-cover ${out ? 'opacity-40 grayscale' : ''}`} />
+                  )}
+                  <div className={`min-w-0 flex-1 ${out ? 'opacity-50' : ''}`}>
+                    <div className="flex items-center gap-2">
+                      <VegDot isVeg={item.isVeg} />
+                      <h3 className="truncate font-semibold text-ink">{item.name}</h3>
+                    </div>
+                    {item.description && <p className="mt-0.5 line-clamp-2 text-sm text-muted">{item.description}</p>}
+                    <div className="mt-1.5 flex items-center gap-2.5">
+                      <span className="font-bold tabular-nums text-ink">{rupees(item.pricePaise)}</span>
+                      <StockNote item={item} />
+                    </div>
                   </div>
-                  {item.description && <p className="mt-0.5 text-sm text-stone-600">{item.description}</p>}
-                </div>
-                <div className="flex flex-col items-end gap-2">
-                  <p className="font-medium tabular-nums">{rupees(item.pricePaise)}</p>
-                  <AddControl item={item} />
-                </div>
-              </li>
-            ))}
+                  <div className="shrink-0">
+                    <AddControl item={item} />
+                  </div>
+                </li>
+              );
+            })}
           </ul>
         </section>
       ))}
 
       {cartHere && (
-        <div className="sticky bottom-4 mt-8">
+        <div className="fixed inset-x-0 bottom-[96px] z-10 flex justify-center px-4">
           <Link
             to="/cart"
-            className="flex items-center justify-between rounded-xl bg-blue-900 px-5 py-3.5 text-white shadow-lg hover:bg-blue-800"
+            className="flex w-full max-w-md items-center justify-between rounded-full bg-navy py-3 pl-5 pr-2 text-white shadow-[0_10px_30px_-10px_rgba(31,43,91,0.6)] transition-colors hover:bg-navy-dark"
           >
-            <span className="text-sm">{count} item{count > 1 ? 's' : ''} · <span className="font-semibold tabular-nums">{rupees(total)}</span></span>
-            <span className="font-medium">View cart →</span>
+            <span className="flex items-center gap-2 text-sm">
+              <ShoppingBag className="h-4 w-4" aria-hidden="true" />
+              {count} item{count > 1 ? 's' : ''}, <span className="font-bold tabular-nums">{rupees(total)}</span>
+            </span>
+            <span className="rounded-full bg-white px-4 py-1.5 text-sm font-bold text-navy">View cart</span>
           </Link>
         </div>
       )}

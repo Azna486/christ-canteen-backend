@@ -18,14 +18,14 @@ const STAFF_ACCOUNTS = [
 function RequireStaff({ children }) {
   const { user, loading, hasRole, logout } = useAuth();
   const location = useLocation();
-  if (loading) return <p className="p-6 text-stone-500">Loading…</p>;
+  if (loading) return <p className="p-6 text-muted">Loading…</p>;
   if (!user) return <Navigate to="/login" replace state={{ from: location }} />;
   if (!hasRole(...STAFF)) {
     return (
       <div className="mx-auto max-w-sm py-16 text-center">
         <p className="text-stone-700">This account is not canteen staff.</p>
-        <a href="/" className="mt-3 inline-block font-medium text-blue-800 hover:underline">Open the student app →</a>
-        <button onClick={logout} className="mt-3 block w-full text-sm text-stone-600 hover:underline">Log out</button>
+        <a href="/" className="mt-3 inline-block font-medium text-navy hover:underline">Open the student app →</a>
+        <button onClick={logout} className="mt-3 block w-full text-sm text-muted hover:underline">Log out</button>
       </div>
     );
   }

@@ -88,7 +88,7 @@ export default function PayPanel({ order, onPaid }) {
   if (pay && pay.status === 'SUBMITTED') {
     return (
       <div className="mt-3 rounded-lg bg-white/70 p-3 text-sm text-stone-800" role="status">
-        <p className="font-medium text-blue-900">Payment submitted ✓</p>
+        <p className="font-medium text-navy">Payment submitted</p>
         <p className="mt-1">
           Transaction ID <span className="font-mono">{pay.utr}</span>. The canteen is checking it. Your token appears here as soon as they confirm it. Your items stay held until then.
         </p>
@@ -113,7 +113,7 @@ export default function PayPanel({ order, onPaid }) {
     <div>
       {rejected && <p className="mt-3 text-sm text-red-700" role="alert">Payment not accepted: {rejected}</p>}
       {phase === 'verifying' && (
-        <p className="mt-3 text-sm font-medium text-blue-900" role="status">Verifying your payment… please don't close this page.</p>
+        <p className="mt-3 text-sm font-medium text-navy" role="status">Verifying your payment… please don't close this page.</p>
       )}
       {phase === 'slow' && (
         <p className="mt-3 text-sm text-amber-900" role="status">
@@ -125,7 +125,7 @@ export default function PayPanel({ order, onPaid }) {
       <button
         onClick={start}
         disabled={busy}
-        className="mt-3 w-full rounded-xl bg-blue-900 px-4 py-3 font-medium text-white hover:bg-blue-800 disabled:opacity-60"
+        className="mt-3 w-full rounded-full bg-navy px-4 py-3 font-medium text-white hover:bg-navy-dark disabled:opacity-60"
       >
         {phase === 'starting' ? 'Opening payment…' : phase === 'verifying' ? 'Verifying…' : phase === 'failed' ? `Try again · ${rupees(order.totalPaise)}` : `Pay ${rupees(order.totalPaise)}`}
       </button>
@@ -133,18 +133,18 @@ export default function PayPanel({ order, onPaid }) {
       {phase === 'fake' && checkout && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 sm:items-center" role="dialog" aria-modal="true" aria-labelledby="fake-title">
           <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl">
-            <p className="text-xs font-semibold uppercase tracking-wide text-amber-700">Test payment · no real money</p>
+            <p className="text-xs font-semibold text-amber-700">Test payment · no real money</p>
             <h2 id="fake-title" className="mt-1 text-lg font-semibold">Pay {rupees(checkout.amountPaise)}</h2>
-            <p className="mt-1 text-sm text-stone-600">
+            <p className="mt-1 text-sm text-muted">
               This stands in for the real payment gateway during development. The result goes to the backend exactly like a real gateway would send it.
             </p>
-            <button onClick={() => fakePay('success')} className="mt-5 w-full rounded-xl bg-green-700 px-4 py-3 font-medium text-white hover:bg-green-800">
+            <button onClick={() => fakePay('success')} className="mt-5 w-full rounded-full bg-emerald-700 px-4 py-3 font-medium text-white hover:bg-emerald-800">
               Pay successfully (UPI)
             </button>
-            <button onClick={() => fakePay('failure')} className="mt-2 w-full rounded-xl border border-stone-300 px-4 py-3 font-medium hover:bg-stone-100">
+            <button onClick={() => fakePay('failure')} className="mt-2 w-full rounded-full border border-line px-4 py-3 font-medium hover:bg-paper">
               Simulate a failed payment
             </button>
-            <button onClick={() => setPhase('idle')} className="mt-3 w-full text-sm text-stone-600 hover:underline">Cancel</button>
+            <button onClick={() => setPhase('idle')} className="mt-3 w-full text-sm text-muted hover:underline">Cancel</button>
           </div>
         </div>
       )}

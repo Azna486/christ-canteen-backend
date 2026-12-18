@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { api, rupees } from '../api.js';
 import { useCart } from '../cart.jsx';
+import { ShoppingBag } from 'lucide-react';
 import QtyStepper from '../components/QtyStepper.jsx';
 
 const newKey = () =>
@@ -22,9 +23,11 @@ export default function Cart() {
 
   if (!lines.length) {
     return (
-      <div className="py-10 text-center">
-        <p className="text-stone-600">Your cart is empty.</p>
-        <Link to="/" className="mt-3 inline-block font-medium text-blue-800 hover:underline">Browse the menu</Link>
+      <div className="py-16 text-center">
+        <ShoppingBag className="mx-auto h-10 w-10 text-line" strokeWidth={1.5} aria-hidden="true" />
+        <p className="mt-3 font-semibold text-ink">Your cart is empty</p>
+        <p className="mt-1 text-sm text-muted">Add something from today's menu.</p>
+        <Link to="/" className="mt-5 inline-block rounded-full bg-navy px-5 py-2.5 text-sm font-semibold text-white hover:bg-navy-dark">See the menu</Link>
       </div>
     );
   }
@@ -66,43 +69,43 @@ export default function Cart() {
 
   return (
     <div>
-      <h1 className="text-xl font-semibold">Your cart</h1>
-      <p className="text-sm text-stone-600">From {cart.canteenName}</p>
+      <h1 className="text-[28px] font-extrabold leading-tight tracking-tight">Your cart</h1>
+      <p className="mt-1 text-sm text-muted">From {cart.canteenName}</p>
 
-      <ul className="mt-4 divide-y divide-stone-200 rounded-xl border border-stone-200 bg-white">
+      <ul className="mt-5 divide-y divide-line rounded-3xl bg-white ring-1 ring-line">
         {lines.map((l) => (
-          <li key={l.id} className="flex items-center gap-3 p-4">
+          <li key={l.id} className="flex items-center gap-3 px-4 py-3.5">
             <div className="min-w-0 flex-1">
-              <p className="font-medium">{l.name}</p>
-              <p className="text-sm text-stone-600 tabular-nums">{rupees(l.pricePaise)} each</p>
+              <p className="truncate font-semibold">{l.name}</p>
+              <p className="text-sm tabular-nums text-muted">{rupees(l.pricePaise)} each</p>
             </div>
             <QtyStepper value={l.quantity} max={l.maxPerOrder} label={l.name} onChange={(q) => setQty(l.id, q)} />
-            <p className="w-20 text-right font-medium tabular-nums">{rupees(l.pricePaise * l.quantity)}</p>
+            <p className="w-16 text-right font-semibold tabular-nums">{rupees(l.pricePaise * l.quantity)}</p>
           </li>
         ))}
+        <li className="flex items-center justify-between px-4 py-4 text-lg">
+          <span className="font-semibold">Total</span>
+          <span className="font-extrabold tabular-nums">{rupees(total)}</span>
+        </li>
       </ul>
 
-      <div className="mt-4 flex items-center justify-between px-1 text-lg">
-        <span className="font-medium">Total</span>
-        <span className="font-semibold tabular-nums">{rupees(total)}</span>
-      </div>
-
       {notice && (
-        <p className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900" role="alert">{notice}</p>
+        <p className="mt-4 rounded-2xl bg-amber-50 p-4 text-sm text-amber-900 ring-1 ring-inset ring-amber-200" role="alert">{notice}</p>
       )}
 
-      <p className="mt-4 text-sm text-stone-600">
-        No collection slot needed. After paying you'll get a token. Show it at {cart.canteenName} whenever it suits you during opening hours.
+      <p className="mt-5 px-1 text-sm text-muted">
+        No collection slot needed. After paying you get a token; show it at {cart.canteenName} whenever it suits you during opening hours.
       </p>
 
       <button
         onClick={placeOrder}
         disabled={busy}
-        className="mt-4 w-full rounded-xl bg-blue-900 px-4 py-3 font-medium text-white hover:bg-blue-800 disabled:opacity-60"
+        className="mt-5 flex w-full items-center justify-between rounded-full bg-navy py-3.5 pl-6 pr-5 font-semibold text-white hover:bg-navy-dark disabled:opacity-60"
       >
-        {busy ? 'Placing order…' : `Place order · ${rupees(total)}`}
+        <span>{busy ? 'Placing order…' : 'Place order'}</span>
+        <span className="tabular-nums">{rupees(total)}</span>
       </button>
-      <Link to="/" className="mt-3 block text-center text-sm text-blue-800 hover:underline">
+      <Link to="/" className="mt-4 block text-center text-sm font-medium text-navy hover:underline">
         Add more items
       </Link>
     </div>

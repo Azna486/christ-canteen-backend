@@ -12,10 +12,10 @@ function QtyEditor({ item, onSave, busy }) {
   const changed = val !== String(item.inventory.qtyOnHand);
   return (
     <form className="flex items-center gap-1.5" onSubmit={(e) => { e.preventDefault(); if (changed) onSave({ qtyOnHand: Number(val) }); }}>
-      <label htmlFor={`q${item.id}`} className="text-xs text-stone-500">Plates</label>
+      <label htmlFor={`q${item.id}`} className="text-xs text-muted">Plates</label>
       <input id={`q${item.id}`} type="number" min="0" value={val} onChange={(e) => setVal(e.target.value)}
         className="w-16 rounded-md border border-stone-300 px-2 py-1 text-right tabular-nums" />
-      {changed && <button disabled={busy} className="rounded-md bg-blue-900 px-2 py-1 text-xs font-medium text-white">Save</button>}
+      {changed && <button disabled={busy} className="rounded-md bg-navy px-2 py-1 text-xs font-medium text-white">Save</button>}
       {!changed && [5, 10].map((n) => (
         <button key={n} type="button" disabled={busy} onClick={() => onSave({ qtyOnHand: item.inventory.qtyOnHand + n })}
           className="rounded-md border border-stone-300 px-1.5 py-1 text-xs hover:bg-stone-100" aria-label={`Add ${n} plates`}>+{n}</button>
@@ -49,7 +49,7 @@ function Settings({ canteen, onSaved }) {
     } catch (e) { setMsg(e.message); }
   }
   return (
-    <div className="mt-4 rounded-xl border border-stone-200 bg-white p-4">
+    <div className="mt-4 rounded-xl border border-line bg-white p-4">
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
         <Toggle on={f.acceptingOrders} onChange={(v) => save({ acceptingOrders: v })}
           label={f.acceptingOrders ? 'Taking orders' : 'Orders paused'} />
@@ -60,9 +60,9 @@ function Settings({ canteen, onSaved }) {
           <input id="s-close" type="time" aria-label="Closing time" value={f.closesAt} onChange={(e) => setF({ ...f, closesAt: e.target.value })} className="rounded-md border border-stone-300 px-2 py-1" />
           <label htmlFor="s-upi" className="ml-2">UPI ID</label>
           <input id="s-upi" value={f.upiId || ''} onChange={(e) => setF({ ...f, upiId: e.target.value })} placeholder="name@bank" className="w-48 rounded-md border border-stone-300 px-2 py-1 font-mono" />
-          <button className="rounded-md bg-blue-900 px-3 py-1 font-medium text-white">Save</button>
+          <button className="rounded-md bg-navy px-3 py-1 font-medium text-white">Save</button>
         </form>
-        {msg && <span className="text-sm text-stone-600" role="status">{msg}</span>}
+        {msg && <span className="text-sm text-muted" role="status">{msg}</span>}
       </div>
     </div>
   );
@@ -145,7 +145,7 @@ export default function MenuAdmin() {
         <div className="flex items-center gap-2">
           <CanteenPicker canteens={canteens} value={canteenId} onChange={setCanteenId} />
           {isAdmin && data && (
-            <button onClick={() => setEditing({})} className="rounded-lg bg-blue-900 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800">+ Add item</button>
+            <button onClick={() => setEditing({})} className="rounded-lg bg-navy px-4 py-2 text-sm font-medium text-white hover:bg-navy-dark">+ Add item</button>
           )}
         </div>
       </div>
@@ -162,8 +162,8 @@ export default function MenuAdmin() {
         {data && items.length === 0 && <Empty text="No menu items yet." />}
         {groups.map((g) => (
           <section key={g} className="mt-5">
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-stone-500">{g}</h2>
-            <ul className="mt-2 divide-y divide-stone-200 rounded-xl border border-stone-200 bg-white">
+            <h2 className="text-sm font-semibold text-muted">{g}</h2>
+            <ul className="mt-2 divide-y divide-line rounded-xl border border-line bg-white">
               {byCat.get(g).map((i) => {
                 const left = i.inventory.qtyOnHand - i.inventory.qtyReserved;
                 const out = !i.inventory.isAvailable || i.inventory.isPaused || (i.stockMode === 'QUANTITY' && left <= 0);
@@ -171,7 +171,7 @@ export default function MenuAdmin() {
                   <li key={i.id} className="flex flex-col gap-3 p-4 lg:flex-row lg:items-center">
                     <div className="flex min-w-0 flex-1 items-center gap-3">
                     {isAdmin ? (
-                      <label className="group relative h-14 w-14 shrink-0 cursor-pointer overflow-hidden rounded-lg border border-dashed border-stone-300 bg-stone-50 text-center text-[10px] leading-tight text-stone-500 hover:border-blue-400" title={i.imageUrl ? 'Change photo' : 'Add photo'}>
+                      <label className="group relative h-14 w-14 shrink-0 cursor-pointer overflow-hidden rounded-lg border border-dashed border-stone-300 bg-paper text-center text-[10px] leading-tight text-muted hover:border-sky" title={i.imageUrl ? 'Change photo' : 'Add photo'}>
                         {i.imageUrl
                           ? <img src={i.imageUrl} alt="" className="h-full w-full object-cover" />
                           : <span className="flex h-full items-center justify-center p-1">+ Photo</span>}
@@ -182,17 +182,17 @@ export default function MenuAdmin() {
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-medium">{i.name}</span>
-                        <span className="text-sm tabular-nums text-stone-600">{rupees(i.pricePaise)}</span>
+                        <span className="text-sm tabular-nums text-muted">{rupees(i.pricePaise)}</span>
                         {i.status === 'DRAFT' && <span className="rounded-full bg-stone-200 px-2 py-0.5 text-xs">Draft</span>}
                         {i.status === 'ARCHIVED' && <span className="rounded-full bg-stone-200 px-2 py-0.5 text-xs">Archived</span>}
                         {i.status === 'PUBLISHED' && out && <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs text-red-800">Students see: sold out</span>}
-                        {i.availableFrom && <span className="text-xs text-stone-500">{i.availableFrom}–{i.availableUntil} only</span>}
+                        {i.availableFrom && <span className="text-xs text-muted">{i.availableFrom}–{i.availableUntil} only</span>}
                       </div>
                       {i.stockMode === 'QUANTITY' && i.inventory.qtyReserved > 0 && (
-                        <p className="mt-0.5 text-xs text-stone-500">{i.inventory.qtyReserved} held for students paying now</p>
+                        <p className="mt-0.5 text-xs text-muted">{i.inventory.qtyReserved} held for students paying now</p>
                       )}
                       {isAdmin && i.imageUrl && (
-                        <button onClick={() => removePhoto(i)} className="mt-0.5 text-xs text-stone-500 hover:text-red-700 hover:underline">Remove photo</button>
+                        <button onClick={() => removePhoto(i)} className="mt-0.5 text-xs text-muted hover:text-red-700 hover:underline">Remove photo</button>
                       )}
                     </div>
                     </div>
@@ -219,7 +219,7 @@ export default function MenuAdmin() {
           </section>
         ))}
         {data && data.items.some((i) => i.status === 'ARCHIVED') && (
-          <label className="mt-4 flex items-center gap-2 text-sm text-stone-600">
+          <label className="mt-4 flex items-center gap-2 text-sm text-muted">
             <input type="checkbox" checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} /> Show archived items
           </label>
         )}
